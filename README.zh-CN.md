@@ -10,16 +10,16 @@ locale: zh-CN
 
 - 文本：OpenAI Chat Completions、OpenAI Responses、Claude Messages 和 Embeddings，原样透传，支持流式。
 - 图片：OpenAI 图片接口（生成与编辑）和 DashScope 图片接口，支持千问图像 3.0、2.1、2.0，Z-Image Turbo，以及万相 2.7、2.6、2.5 图片模型。
-- 视频：OpenAI 视频接口和 DashScope 视频接口，支持万相 3.0（含 Prime）、万相 2.7、2.6、2.5 和 HappyHorse 1.1。
+- 视频：OpenAI 视频接口和 DashScope 视频接口，支持 HappyWan（含 Prime）、万相 3.0（含 Prime）、万相 2.7、2.6、2.5 和 HappyHorse 1.1。
 - 语音合成：OpenAI 语音接口，Qwen-Audio TTS，直接返回音频文件。
 - 语音识别：OpenAI 转写接口，Qwen-Audio ASR。
-- 上游类型：百炼官方 API（默认），或任意 OpenAI 兼容中转，用于文本、向量、图片生成、语音合成和识别（见「OpenAI 兼容中转」）。
+- 上游类型：百炼官方 API（默认），或任意 OpenAI 兼容中转，用于文本、向量、图片生成、HappyWan 文生视频、语音合成和识别（见「OpenAI 兼容中转」）。
 
 需要 new-api v1.0.0-rc.50 或更高版本（支持 provider 插件和用量档案）。插件 key 为 `byaiden_bailian`。
 
 ## 渠道设置
 
-1. 安装插件后，新建**一个**「任务插件」类型的渠道并绑定本插件。选择插件时渠道模型列表会预填下面的文本、图片、视频、语音合成和语音识别模型；向量模型（`text-embedding-v4`）不预填，因为普通 OpenAI 渠道的调用方式和计费与本插件完全相同，需要时用「获取模型列表」或按名称添加。填好 Key 后点「获取模型列表」，会换成该 Key 实际可用的模型：百炼列出的模型，再加上本插件的全部图片和视频模型（百炼的模型列表不列视频模型和万相 2.6 / 2.5 图片模型，但这个 Key 可以调用）。实时语音等本插件不支持的模型会被过滤掉。
+1. 安装插件后，新建**一个**「任务插件」类型的渠道并绑定本插件。选择插件时渠道模型列表会预填下面的文本、图片、视频、语音合成和语音识别模型；向量模型（`text-embedding-v4`）不预填，因为普通 OpenAI 渠道的调用方式和计费与本插件完全相同，需要时用「获取模型列表」或按名称添加。填好 Key 后点「获取模型列表」，会换成该 Key 实际可用的模型：百炼列出的模型，再加上本插件的全部图片和视频模型（仅限美国的 `happywan-prime-us` 除外；百炼的模型列表不列视频模型和万相 2.6 / 2.5 图片模型，但这个 Key 可以调用）。实时语音等本插件不支持的模型会被过滤掉。
 2. Base URL 与 Key。请填 Key 所属站点的地址，把 Key 发到另一个站点会鉴权失败。
 
 | 站点 | Base URL | Key |
@@ -27,7 +27,7 @@ locale: zh-CN
 | 北京（默认） | `https://dashscope.aliyuncs.com` | 百炼 API Key，`sk-...` |
 | 新加坡（国际站） | `https://dashscope-intl.aliyuncs.com` | 国际站的百炼 API Key |
 
-   也可以使用业务空间专属地址，如 `https://WORKSPACE_ID.cn-beijing.maas.aliyuncs.com`；此时「获取模型列表」只返回百炼列出的模型，视频模型需要手动添加。
+   也可以使用业务空间专属地址 `https://WORKSPACE_ID.REGION.maas.aliyuncs.com`（业务空间 ID 见百炼控制台，地域如 `cn-beijing`、`us-east-1`），Key 不变：上面所有路径都以同样方式拼在该地址后。此时「获取模型列表」只返回百炼列出的模型，视频模型需要手动添加。百炼的 HappyWan 文档只写了业务空间地址；在我们的测试中默认 DashScope 地址也能运行 HappyWan 任务（见「HappyWan」）。`happywan-prime-us` 属于美国（弗吉尼亚）业务空间：请使用 `us-east-1` 业务空间地址和该业务空间的 Key，并手动添加该模型（DashScope 地址的「获取模型列表」不会补上它）。
 3. 模型：见下方表格。其他文本模型（如 `qwen3-max`、`qwen-plus`）直接把模型名加到渠道里即可，也可以对外发布自己的模型名，在渠道模型映射里映射过去（`{"my-model": "qwen-plus"}`）。文本接口会透传任意模型。图片和视频请求必须使用下表中的图片或视频模型，或映射到这些模型的名称。
 4. 默认音色（渠道设置）：语音请求使用 OpenAI 音色名（`alloy`、`nova` 等）或未指定音色时使用的 Qwen-Audio 音色，默认 `longanhuan_v3.6`。各模型可用音色见百炼音色列表。
 5. 上游类型（渠道设置）：`百炼官方 API`（默认）对应上面的 DashScope 地址；`OpenAI 兼容中转` 用于百炼前面的中转（见「OpenAI 兼容中转」）。
@@ -43,11 +43,12 @@ locale: zh-CN
 | --- | --- | --- |
 | `POST /v1/chat/completions`、`/v1/responses`、`/v1/messages`、`/v1/embeddings`，含流式 | Base URL 下的同一路径，请求体和模型名与普通渠道一致 | 按中转返回的 usage，与 OpenAI 渠道相同 |
 | `POST /v1/images/generations`，使用本插件的图片模型 | `POST /v1/images/generations`，带 `prompt`、`n`、`size`（`1024x1024` 形式）和该模型的扩展字段 | 使用「计费」中的任务表达式，按实际交付的图片结算 |
+| `POST /v1/videos`，HappyWan 模型，仅文生视频 | `POST /v1/videos`，带 `model`、`prompt`、`seconds`（2 至 45）和 `size`（如 `854x480`；宽高比为 `adaptive` 时改发 `resolution`），以及请求中给出的 `audio`、`watermark`；在 `GET /v1/videos/{id}` 轮询，从 `GET /v1/videos/{id}/content` 下载 | 使用「计费」中的 HappyWan 表达式，按请求的分辨率和中转返回的秒数 |
 | `POST /v1/audio/speech` | `POST /v1/audio/speech`，原样发送 | 按 `input` 字符数，与百炼相同 |
 | `POST /v1/audio/transcriptions` | `POST /v1/audio/transcriptions`，表单原样发送 | 中转返回的音频秒数（带时长 usage 的 `json`，或 `verbose_json`）作为 token，与百炼相同；其他回复原样返回 |
 | 获取模型列表 | `GET /v1/models` | 不计费；返回中转自己的列表，不做过滤 |
 
-中转模式下不提供以下功能，会在发出请求前直接报错且不计费：视频模型（`/v1/videos` 和 DashScope 视频路由）、图片编辑及带输入图片的请求、DashScope 原生接口（`/api/v1/...`）。「默认音色」只对百炼官方 API 生效，中转模式下 `voice` 原样发送。上游模型名不会被改写；中转的模型名不同时请用渠道模型映射。New API（类型 60）渠道忽略此设置。
+中转模式下不提供以下功能，会在发出请求前直接报错且不计费：HappyWan 以外的视频模型，HappyWan 的输入图片或 `media`、智能时长（`seconds: -1`）、`return_last_frame` 和 `output_format`，图片编辑及带输入图片的请求，DashScope 原生接口（`/api/v1/...`）。「默认音色」只对百炼官方 API 生效，中转模式下 `voice` 原样发送。上游模型名不会被改写；中转的模型名不同时请用渠道模型映射。New API（类型 60）渠道忽略此设置。
 
 ## 模型与接口
 
@@ -56,7 +57,7 @@ locale: zh-CN
 | 文本 | `qwen4-max`、`qwen4-max-preview`、`qwen3.8-max`、`qwen3.8-flash`、`qwen3.7-max`、`qwen3.7-plus`、`qwen3.6-plus`、`qwen3.6-flash`、`deepseek-v4.1-flash`、`deepseek-v4.1-flash-1017`、`deepseek-v4-pro`、`deepseek-v4-pro-0813`、`deepseek-v4-flash-0731`、`glm-5.3`、`glm-5.2`、`glm-5.1`、`glm-5`、`kimi-k2.7-code`、`kimi-k2.6`、`kimi-k2.5`，以及按名称加到渠道的其他文本模型 |
 | 向量 | `text-embedding-v4`（不预填，「获取模型列表」会返回），或按名称加到渠道的其他向量模型 |
 | 图片 | `qwen-image-3.0-pro`、`qwen-image-3.0`、`qwen-image-2.1-pro`、`qwen-image-2.0-pro`、`qwen-image-2.0-pro-2026-06-22`、`qwen-image-2.0-pro-2026-04-22`、`qwen-image-2.0-pro-2026-03-03`、`qwen-image-2.0`、`qwen-image-2.0-2026-03-03`、`z-image-turbo`、`wan2.7-image-pro`、`wan2.7-image`、`wan2.6-image`、`wan2.6-t2i`、`wan2.5-t2i-preview`、`wan2.5-i2i-preview` |
-| 视频 | `wan3.0-video`、`wan3.0-video-prime`、`happyhorse-1.1-t2v`、`happyhorse-1.1-i2v`、`happyhorse-1.1-r2v`、`wan2.7-t2v`、`wan2.7-t2v-2026-06-12`、`wan2.7-t2v-2026-04-25`、`wan2.7-i2v`、`wan2.7-i2v-2026-04-25`、`wan2.6-t2v`、`wan2.6-i2v`、`wan2.6-i2v-flash`、`wan2.5-t2v-preview`、`wan2.5-i2v-preview` |
+| 视频 | `happywan`、`happywan-prime`、`happywan-prime-us`（美国弗吉尼亚业务空间）、`wan3.0-video`、`wan3.0-video-prime`、`happyhorse-1.1-t2v`、`happyhorse-1.1-i2v`、`happyhorse-1.1-r2v`、`wan2.7-t2v`、`wan2.7-t2v-2026-06-12`、`wan2.7-t2v-2026-04-25`、`wan2.7-i2v`、`wan2.7-i2v-2026-04-25`、`wan2.6-t2v`、`wan2.6-i2v`、`wan2.6-i2v-flash`、`wan2.5-t2v-preview`、`wan2.5-i2v-preview` |
 | 语音合成 | `qwen-audio-3.0-tts-plus` |
 | 语音识别 | `qwen-audio-3.0-asr-flash` |
 
@@ -100,10 +101,11 @@ OpenAI 字段：`prompt`、`n`、`size`（`1024x1024` 或 `1024*1024`，或表�
 
 ### 视频
 
-OpenAI 字段：`prompt`、`seconds`、`size`（`832x480`、`1280x720`、`1920x1080` 及竖屏、方形、4:3、3:4 尺寸）或 `resolution`（`480P`、`720P`、`1080P`）加 `ratio`、`input_reference` / `image` / `images`（URL、data URL 或 multipart 上传）、`audio_url`、`negative_prompt`、`watermark`、`seed`、`prompt_extend`、`audio`、`shot_type`、`media`。`metadata.input` 和 `metadata.parameters` 可直接传 DashScope 对象。模型不支持的字段会直接报错。
+OpenAI 字段：`prompt`、`seconds`、`size`（`832x480`、`1280x720`、`1920x1080` 及竖屏、方形、4:3、3:4 尺寸）或 `resolution`（`480P`、`720P`、`1080P`）加 `ratio`、`input_reference` / `image` / `images`（URL、data URL 或 multipart 上传）、`audio_url`、`negative_prompt`、`watermark`、`seed`、`prompt_extend`、`audio`、`shot_type`、`media`，HappyWan 另有 `reference_task_type`、`return_last_frame`、`output_format`。`metadata.input` 和 `metadata.parameters` 可直接传 DashScope 对象。模型不支持的字段会直接报错。
 
 | 模型 | 输入 | 分辨率 | 时长（秒） | 宽高比 | 扩展字段 |
 | --- | --- | --- | --- | --- | --- |
+| `happywan`、`happywan-prime`、`happywan-prime-us` | 提示词（最多 25000 字符）和/或 `media`；图片作为首帧、尾帧 | 480P、720P、1080P | 2 至 45，或 -1（模型自动决定） | `adaptive`（默认）、`21:9`、`16:9`、`4:3`、`1:1`、`3:4`、`9:16` | `reference_task_type`、`audio`、`return_last_frame`、`output_format`、`watermark` |
 | `wan3.0-video`、`wan3.0-video-prime` | 提示词；图片作为首帧、尾帧；参考素材用 `media` | 480P、720P、1080P | 2 至 30，或 -1（模型自动决定） | `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`、`adaptive`（默认） | `prompt_extend`、`audio`、`shot_type`、`negative_prompt` |
 | `happyhorse-1.1-t2v`、`happyhorse-1.1-r2v` | 提示词；r2v 需 1 至 9 张参考图 | 480P、720P、1080P | 3 至 15 | 九种比例，默认 `16:9` | 无 |
 | `happyhorse-1.1-i2v` | 一张首帧图 | 480P、720P、1080P | 3 至 15 | 跟随图片 | 无 |
@@ -117,6 +119,28 @@ OpenAI 字段：`prompt`、`seconds`、`size`（`832x480`、`1280x720`、`1920x1
 - 影响价格的默认值会显式发送：1080P、5 秒，`wan2.6-i2v-flash` 的 `audio: true`。OpenAI `size` 中的宽高比只用于支持比例参数的模型。
 - 通过 `GET /v1/videos/{id}/content` 下载；插件每次都会向百炼获取新的签名链接。
 
+### HappyWan
+
+HappyWan 支持文生视频、首帧/尾帧/首尾帧生视频、参考生视频（提示词中用「图1」「视频1」「音频1」指代参考素材）、视频编辑和视频延长。`media` 每项为 `{"type": ..., "url": ...}`，url 可以是 URL、data URL（图片和音频）或 `oss://` 临时地址：
+
+| `media` 类型 | 数量 |
+| --- | --- |
+| `first_frame`、`last_frame` | 各 1 个；不能与任何 `reference_*` 混用 |
+| `reference_image` | 最多 50 张 |
+| `reference_video` | 最多 10 段，每段 2 至 45 秒，总长不超过 45 秒 |
+| `reference_audio` | 最多 10 段，每段 2 至 45 秒，总长不超过 45 秒 |
+
+| `reference_task_type` | 需要 | 规则 |
+| --- | --- | --- |
+| `auto`（默认） | 任意 | 文生视频和首尾帧请求只能用它 |
+| `reference` | 参考素材 | 无 |
+| `edit` | `reference_video`（可加参考图片和音频） | `ratio` 为 `adaptive`；`seconds` 为 -1（编辑时默认发送 -1） |
+| `extend` | 只能是 `reference_video` | `ratio` 为 `adaptive`（默认发送）；`seconds` 为延长片段的时长，双向延长时为整段时长 |
+
+- 不符合上述规则的请求在发出前直接报错，不计费。默认发送：1080P、宽高比 `adaptive`、5 秒（编辑为 -1）。其余用百炼默认值：`audio` 为 true（有无声音同价）、`watermark` 为 false、`output_format` 为 `mp4`。
+- `return_last_frame: true` 额外返回尾帧 JPEG：在 DashScope 查询路由中 `output.last_frame_url` 是网关自己的下载链接（产物 `last_frame`），不会返回百炼的链接。
+- `size` 决定分辨率和宽高比（`854x480`、`1280x720`、`1920x1080`、`1440x1440` 等百炼表中的尺寸）；编辑和延长只取 `size` 的分辨率。
+
 ### 语音合成与识别
 
 语音合成：`input`、`voice`、`response_format`（默认 `mp3`，可选 `wav`、`pcm`、`opus`）、`speed`（0.5 至 2.0）、`instructions`，`metadata` 中可传 Qwen-Audio 参数 `sample_rate`（默认 24000）、`volume`、`pitch`、`bit_rate`、`seed`、`language_hints`、`enable_ssml`、`hot_fix`、`enable_aigc_tag`、`aigc_propagator`、`aigc_propagate_id`。插件向百炼请求音频流并返回音频字节；`stream_format: "sse"` 时改为返回 OpenAI `speech.audio.delta` 事件。
@@ -129,7 +153,7 @@ OpenAI 字段：`prompt`、`seconds`、`size`（`832x480`、`1280x720`、`1920x1
 
 文本和向量：与普通 OpenAI 兼容渠道一样定价（模型倍率加补全倍率，或用 `p`、`c` 写表达式）。new-api 按百炼返回的 token 计费，流式同样适用。
 
-图片和视频按任务用量计费，用量字段：`image_count`（实际交付的图片数）；千问图像 3.0 另有 `output_image_type`（`qima_output_1k` 或 `qima_output_2k`）和 `input_image_count`；Z-Image 另有 `prompt_extend`；视频为 `seconds` 和 `resolution`，`wan2.6-i2v-flash` 另有 `audio`。提交时按请求量预扣，完成后按百炼返回的用量结算（万相 3.0 按输入视频秒数加输出秒数计费）。使用表达式计费模式：
+图片和视频按任务用量计费，用量字段：`image_count`（实际交付的图片数）；千问图像 3.0 另有 `output_image_type`（`qima_output_1k` 或 `qima_output_2k`）和 `input_image_count`；Z-Image 另有 `prompt_extend`；视频为 `seconds` 和 `resolution`，`wan2.6-i2v-flash` 另有 `audio`；HappyWan 为 `output_seconds`、`input_video_seconds` 和 `resolution`（见「HappyWan 计费」）。提交时按请求量预扣，完成后按百炼返回的用量结算（万相 3.0 按输入视频秒数加输出秒数计费）。使用表达式计费模式：
 
 | 模型 | 表达式（人民币标价数字） |
 | --- | --- |
@@ -139,6 +163,8 @@ OpenAI 字段：`prompt`、`seconds`、`size`（`832x480`、`1280x720`、`1920x1
 | `qwen-image-3.0-pro` | `tier("base", (u("image_count") * (u("output_image_type") == "qima_output_2k" ? 0.5 : 0.25) + u("input_image_count") * 0.02))` |
 | `qwen-image-3.0` | `tier("base", (u("image_count") * 0.18 + u("input_image_count") * 0.02))` |
 | `z-image-turbo` | `tier("base", u("image_count") * (u("prompt_extend") == true ? 0.2 : 0.1))` |
+| `happywan` | `u("resolution") == "1080P" ? tier("1080P", u("output_seconds") * 1.2 + u("input_video_seconds") * 1.2) : u("resolution") == "720P" ? tier("720P", u("output_seconds") * 0.6 + u("input_video_seconds") * 0.6) : tier("480P", u("output_seconds") * 0.3 + u("input_video_seconds") * 0.3)` |
+| `happywan-prime` | `u("resolution") == "1080P" ? tier("1080P", u("output_seconds") * 1.8 + u("input_video_seconds") * 1.08) : u("resolution") == "720P" ? tier("720P", u("output_seconds") * 0.9 + u("input_video_seconds") * 0.54) : tier("480P", u("output_seconds") * 0.45 + u("input_video_seconds") * 0.27)` |
 | `wan3.0-video` | `tier("base", u("seconds") * (u("resolution") == "1080P" ? 1.2 : u("resolution") == "720P" ? 0.6 : 0.3))` |
 | `wan3.0-video-prime` | `tier("base", u("seconds") * (u("resolution") == "1080P" ? 1.8 : u("resolution") == "720P" ? 0.9 : 0.45))` |
 | `happyhorse-1.1-t2v`、`happyhorse-1.1-i2v`、`happyhorse-1.1-r2v` | `tier("base", u("seconds") * (u("resolution") == "1080P" ? 1.2 : u("resolution") == "720P" ? 0.9 : 0.45))` |
@@ -147,6 +173,25 @@ OpenAI 字段：`prompt`、`seconds`、`size`（`832x480`、`1280x720`、`1920x1
 | `wan2.5-t2v-preview`、`wan2.5-i2v-preview` | `tier("base", u("seconds") * (u("resolution") == "1080P" ? 1 : u("resolution") == "720P" ? 0.6 : 0.3))` |
 
 `wan3.0-video` 按原价编写；百炼可能有限时折扣。以上每条表达式在模型详情页都会展开为价格表（按分辨率、输出档位或 `prompt_extend` / `audio` 取值分行）。
+
+### HappyWan 计费
+
+百炼按秒计费 HappyWan：输入视频秒数（参考视频、被编辑或延长的视频）乘输入单价，加上输出视频秒数乘输出单价，两个单价都按**输出**分辨率取。失败的任务不收费。插件上报 `output_seconds` 和 `input_video_seconds`（即百炼返回的 `usage.output_video_duration` 和 `usage.input_video_duration`，保留小数）以及 `resolution`。
+
+| 模型 | 480P 输出 / 输入 | 720P 输出 / 输入 | 1080P 输出 / 输入 |
+| --- | --- | --- | --- |
+| `happywan` | 每秒 0.3 / 0.3 元 | 0.6 / 0.6 元 | 1.2 / 1.2 元 |
+| `happywan-prime` | 0.45 / 0.27 元 | 0.9 / 0.54 元 | 1.8 / 1.08 元 |
+| `happywan-prime-us`（美国弗吉尼亚，美元） | 0.068 / 0.0408 美元 | 0.14 / 0.084 美元 | 0.28 / 0.168 美元 |
+
+`happywan-prime-us` 由百炼以美元定价，下面的表达式直接使用这些美元数字：如果你的站点按 1 元卖 1 美元额度，请把每个数字乘以你的人民币兑美元汇率（如 7.2），收费才与按人民币定价的模型一致；按真实美元计价的站点直接使用。
+
+| 模型 | 表达式 |
+| --- | --- |
+| `happywan-prime-us` | `u("resolution") == "1080P" ? tier("1080P", u("output_seconds") * 0.28 + u("input_video_seconds") * 0.168) : u("resolution") == "720P" ? tier("720P", u("output_seconds") * 0.14 + u("input_video_seconds") * 0.084) : tier("480P", u("output_seconds") * 0.068 + u("input_video_seconds") * 0.0408)` |
+
+提交时按请求的秒数预扣；智能时长（`seconds: -1`，以及所有编辑任务）预扣 45 秒输出，带 `reference_video` 时预扣 45 秒输入（百炼允许的上限）。任务完成后两者都按百炼返回的秒数结算，多扣部分退回。每条 HappyWan 表达式在模型详情页都会展开为三行价格表（每个分辨率一行，列出输出视频和输入视频单价）。
+
 
 语音合成和语音识别由 new-api 按普通请求计费，表达式表示每百万个 `p` 单位的价格（同样直接用人民币数字）：
 
@@ -177,6 +222,15 @@ curl https://your-gateway.example/v1/videos \
 
 轮询 `GET /v1/videos/TASK_ID` 直到 `status` 为 `completed`，再通过 `GET /v1/videos/TASK_ID/content` 下载。
 
+HappyWan，把一段视频以 720P 向后延长 3 秒（也可以把同样的 DashScope 请求体发到 `POST /api/v1/services/aigc/video-generation/video-synthesis`）：
+
+```bash
+curl https://your-gateway.example/v1/videos \
+  -H "Authorization: Bearer ***" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "happywan", "prompt": "将视频1向后延长，面包师把面包端到烤炉前", "seconds": "3", "resolution": "720P", "reference_task_type": "extend", "media": [{"type": "reference_video", "url": "https://example.com/clip.mp4"}]}'
+```
+
 ```bash
 curl https://your-gateway.example/v1/audio/speech \
   -H "Authorization: Bearer ***" \
@@ -192,14 +246,14 @@ curl https://your-gateway.example/v1/audio/speech \
 - 中间网关：按「渠道设置」建任务插件渠道，并设置自己的任务价格。
 - 外层网关：新建 **New API** 渠道（类型 60），Base URL 填中间网关地址，密钥填中间网关的令牌，在「上游任务插件」里选择本插件，并把图片和视频模型加到渠道里。
 
-外层插件会把图片和视频任务发到中间网关 `/byaiden_bailian/...` 下的百炼路由，用 `Authorization: Bearer` 加令牌鉴权（不用百炼 Key），并在中间网关的 `/byaiden_bailian/api/v1/tasks/{id}` 查询。中间网关的回复保留百炼的 `usage`，所以外层按同样的用量（`image_count`、`output_image_type`、`input_image_count`、`prompt_extend`、`seconds`、`resolution`、`audio`）预扣和结算：外层直接用「计费」里的表达式乘上自己的倍率即可，也能按分辨率定价。文本、向量、语音合成和识别经 New API 渠道按普通请求转发，不受影响。
+外层插件会把图片和视频任务发到中间网关 `/byaiden_bailian/...` 下的百炼路由，用 `Authorization: Bearer` 加令牌鉴权（不用百炼 Key），并在中间网关的 `/byaiden_bailian/api/v1/tasks/{id}` 查询。中间网关的回复保留百炼的 `usage`，所以外层按同样的用量（`image_count`、`output_image_type`、`input_image_count`、`prompt_extend`、`seconds`、`resolution`、`audio`、`output_seconds`、`input_video_seconds`）预扣和结算：外层直接用「计费」里的表达式乘上自己的倍率即可，也能按分辨率定价。文本、向量、语音合成和识别经 New API 渠道按普通请求转发，不受影响。
 
 限制：视频下载走中间网关签名的链接，中间网关的服务器地址（系统设置）必须能被外层网关访问；图片链接是百炼自己的。两边的 new-api 版本都需要支持在 New API 渠道上选择任务插件。
 
 ## 限制
 
 - 不支持：实时语音对话（`qwen-audio-3.0-realtime-plus`，自有 WebSocket 协议）和决策模型（`decision-model-preview`，`/systemone` 接口，没有对应的 OpenAI 接口）。这两类请直接调用百炼。
-- 未收录：千问图像 1.x（`qwen-image`、`qwen-image-plus`、`qwen-image-max`、`qwen-image-edit`、`qwen-image-edit-plus`、`qwen-image-edit-max` 及其日期版本），百炼已于 2026-10-10 下线（调用返回「Model not exist」，百炼推荐改用 `qwen-image-3.0`）；`-us` 后缀模型，当前百炼文档已不再列出（美国弗吉尼亚业务空间使用不带后缀的模型名）；万相 2.2 及更早版本。
+- 未收录：千问图像 1.x（`qwen-image`、`qwen-image-plus`、`qwen-image-max`、`qwen-image-edit`、`qwen-image-edit-plus`、`qwen-image-edit-max` 及其日期版本），百炼已于 2026-10-10 下线（调用返回「Model not exist」，百炼推荐改用 `qwen-image-3.0`）；万相的 `-us` 后缀模型，当前百炼文档已不再列出（美国弗吉尼亚业务空间使用不带后缀的模型名；`happywan-prime-us` 例外，已收录）；万相 2.2 及更早版本。
 - 图片生成不幂等：客户端重试会重新生成并再次计费。网关最多等待 `TASK_PLUGIN_PROTOCOL_TIMEOUT_SECONDS`（默认 600 秒）。
 - 百炼结果链接 24 小时后失效，任务 id 也只保留 24 小时，请及时下载。
 - 百炼拒绝的请求以及失败的图片、视频任务不计费。视频任务提交时预扣，完成后结算。

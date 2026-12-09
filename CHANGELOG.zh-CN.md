@@ -1,24 +1,22 @@
 ---
 changelogVersion: 1
 plugin: byaiden_bailian
-version: 1.4.0
+version: 1.5.0
 locale: "zh-CN"
 ---
 
 # Changelog
 
-## [1.4.0]
+## [1.5.0]
 
 ### Added
 
-- 渠道设置「上游类型」：百炼官方 API（默认，行为与之前一致）或 OpenAI 兼容中转。选中转时 Base URL 填中转根地址、Key 填中转的 Key：Chat Completions、Responses、Claude Messages 和 Embeddings 发往中转的 `/v1/...` 路径，模型名原样发送，按中转返回的 usage 计费；图片生成走中转的 `/v1/images/generations`；语音合成和语音识别走中转的 `/v1/audio/speech`、`/v1/audio/transcriptions`；「获取模型列表」返回中转 `/v1/models` 的列表。
-- 中转模式下视频模型、图片编辑（输入图片）和 DashScope 原生接口会直接报错说明原因，不会发出请求，也不计费。
-
-### Changed
-
-- 选择插件时不再预填向量模型 `text-embedding-v4`：向量请求原样发往百炼 OpenAI 兼容接口，计费与普通 OpenAI 渠道完全相同。「获取模型列表」仍会返回它，`/v1/embeddings` 仍可调用它和加到渠道的其他向量模型；文本、图片、视频、语音合成和语音识别模型仍然预填。
-- 保存渠道时不再按 Key 前缀拒绝 Key；Key 与站点不匹配时由百炼返回其鉴权错误。上游类型为 OpenAI 兼容中转时，Base URL 留空或填百炼地址根路径会被拒绝，并提示填写中转地址。
+- 新增 HappyWan 视频模型 `happywan`、`happywan-prime` 和 `happywan-prime-us`（美国弗吉尼亚业务空间），支持 `/v1/videos` 及 DashScope 视频生成和任务查询路由：文生视频、首帧/尾帧/首尾帧、参考图片/视频/音频、视频编辑和视频延长，480P / 720P / 1080P，2 至 45 秒或智能时长（-1），宽高比 `adaptive`（默认）、`21:9`、`16:9`、`4:3`、`1:1`、`3:4`、`9:16`，以及 `audio`、`watermark`、`return_last_frame`、`output_format`。DashScope 地址的「获取模型列表」会补上 `happywan` 和 `happywan-prime`；`happywan-prime-us` 请在美国业务空间地址（`https://WORKSPACE_ID.us-east-1.maas.aliyuncs.com`）的渠道中手动添加。
+- HappyWan 的素材和任务类型规则在发出请求前校验，不合规直接报错且不计费：首尾帧不能与参考素材混用，编辑和延长必须带参考视频且宽高比为 `adaptive`，编辑的时长必须为 -1，延长只接受参考视频，各类素材数量不超过百炼上限。
+- HappyWan 计费用量 `output_seconds`、`input_video_seconds` 和 `resolution`：提交时按请求的秒数预扣（智能时长和编辑预扣 45 秒输出，带参考视频预扣 45 秒输入），完成后按百炼返回的精确输入、输出视频秒数结算。README 中的表达式按输出分辨率分别给出输入和输出单价，在模型详情页展开为价格表。
+- `return_last_frame` 的尾帧作为网关的第二个产物（`last_frame`，JPEG）提供；DashScope 查询路由的 `output.last_frame_url` 是网关链接，不会返回百炼的链接。`output_format: "mov"` 的视频以 `video/quicktime` 下载。
+- OpenAI 兼容中转上游：HappyWan 文生视频发往中转的 `POST /v1/videos`，在 `GET /v1/videos/{id}` 轮询，从其 `/content` 下载；带输入素材、智能时长、`return_last_frame` 或 `output_format` 的 HappyWan 请求以及其他视频模型仍在发出前拒绝。
 
 ### Fixed
 
-- README 中 `z-image-turbo` 和 `wan2.6-i2v-flash` 的计费表达式改为 `u("prompt_extend") == true`、`u("audio") == true` 的写法，模型广场详情页能展开为价格表；计费结果与原表达式完全相同。
+- DashScope 任务路由（视频和图片任务提交以及 `GET /api/v1/tasks/{id}`）的回复中 `request_id` 改为网关任务 ID，不再返回百炼自己的请求 ID。

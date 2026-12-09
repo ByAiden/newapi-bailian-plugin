@@ -3009,6 +3009,16 @@
               "id": "wan2.5-i2v-preview",
               "object": "model",
               "owned_by": "bailian"
+            },
+            {
+              "id": "happywan",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "happywan-prime",
+              "object": "model",
+              "owned_by": "bailian"
             }
           ]
         },
@@ -3293,6 +3303,899 @@
       "expected": {
         "seconds": 4,
         "resolution": "480P"
+      }
+    },
+    {
+      "name": "happywan text-to-video request",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan",
+            "input": {
+              "prompt": "a fox"
+            },
+            "parameters": {
+              "duration": 2,
+              "resolution": "480P",
+              "ratio": "16:9"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "url": "https://dashscope.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer test-key",
+          "X-DashScope-Async": "enable"
+        },
+        "body": {
+          "model": "happywan",
+          "input": {
+            "prompt": "a fox"
+          },
+          "parameters": {
+            "duration": 2,
+            "resolution": "480P",
+            "ratio": "16:9"
+          }
+        },
+        "action": "text_to_video"
+      }
+    },
+    {
+      "name": "happywan reservation",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan",
+            "input": {
+              "prompt": "a fox"
+            },
+            "parameters": {
+              "duration": 2,
+              "resolution": "480P",
+              "ratio": "16:9"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "output_seconds": 2,
+        "input_video_seconds": 0,
+        "resolution": "480P"
+      }
+    },
+    {
+      "name": "happywan smart duration reserves 45s",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan",
+            "input": {
+              "prompt": "a fox"
+            },
+            "parameters": {
+              "duration": -1
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "output_seconds": 45,
+        "input_video_seconds": 0,
+        "resolution": "1080P"
+      }
+    },
+    {
+      "name": "happywan-prime extend request",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan-prime",
+            "input": {
+              "prompt": "extend video 1",
+              "media": [
+                {
+                  "type": "reference_video",
+                  "url": "https://x/in.mp4"
+                }
+              ]
+            },
+            "parameters": {
+              "reference_task_type": "extend",
+              "resolution": "720P",
+              "duration": 2
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan-prime",
+          "upstreamModel": "happywan-prime",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "url": "https://dashscope.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer test-key",
+          "X-DashScope-Async": "enable"
+        },
+        "body": {
+          "model": "happywan-prime",
+          "input": {
+            "prompt": "extend video 1",
+            "media": [
+              {
+                "type": "reference_video",
+                "url": "https://x/in.mp4"
+              }
+            ]
+          },
+          "parameters": {
+            "reference_task_type": "extend",
+            "resolution": "720P",
+            "duration": 2,
+            "ratio": "adaptive"
+          }
+        },
+        "action": "image_to_video"
+      }
+    },
+    {
+      "name": "happywan-prime extend reserves 45s input",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan-prime",
+            "input": {
+              "prompt": "extend video 1",
+              "media": [
+                {
+                  "type": "reference_video",
+                  "url": "https://x/in.mp4"
+                }
+              ]
+            },
+            "parameters": {
+              "reference_task_type": "extend",
+              "resolution": "720P",
+              "duration": 2
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan-prime",
+          "upstreamModel": "happywan-prime",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "output_seconds": 2,
+        "input_video_seconds": 45,
+        "resolution": "720P"
+      }
+    },
+    {
+      "name": "happywan edit defaults to duration -1",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan",
+            "input": {
+              "prompt": "clay",
+              "media": [
+                {
+                  "type": "reference_video",
+                  "url": "https://x/in.mp4"
+                }
+              ]
+            },
+            "parameters": {
+              "reference_task_type": "edit"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "url": "https://dashscope.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer test-key",
+          "X-DashScope-Async": "enable"
+        },
+        "body": {
+          "model": "happywan",
+          "input": {
+            "prompt": "clay",
+            "media": [
+              {
+                "type": "reference_video",
+                "url": "https://x/in.mp4"
+              }
+            ]
+          },
+          "parameters": {
+            "reference_task_type": "edit",
+            "resolution": "1080P",
+            "ratio": "adaptive",
+            "duration": -1
+          }
+        },
+        "action": "image_to_video"
+      }
+    },
+    {
+      "name": "happywan frames and references do not mix",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan",
+            "input": {
+              "prompt": "x",
+              "media": [
+                {
+                  "type": "first_frame",
+                  "url": "https://x/a.png"
+                },
+                {
+                  "type": "reference_image",
+                  "url": "https://x/b.png"
+                }
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expectedError": "happywan takes first_frame / last_frame or reference media ("
+    },
+    {
+      "name": "happywan edit needs ratio adaptive",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan",
+            "input": {
+              "prompt": "x",
+              "media": [
+                {
+                  "type": "reference_video",
+                  "url": "https://x/in.mp4"
+                }
+              ]
+            },
+            "parameters": {
+              "reference_task_type": "edit",
+              "ratio": "16:9"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expectedError": "reference_task_type edit requires ratio adaptive"
+    },
+    {
+      "name": "happywan extend takes reference videos only",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan",
+            "input": {
+              "prompt": "x",
+              "media": [
+                {
+                  "type": "reference_video",
+                  "url": "https://x/in.mp4"
+                },
+                {
+                  "type": "reference_audio",
+                  "url": "https://x/a.mp3"
+                }
+              ]
+            },
+            "parameters": {
+              "reference_task_type": "extend"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expectedError": "reference_task_type extend takes reference_video media only"
+    },
+    {
+      "name": "happywan duration limit",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan",
+            "input": {
+              "prompt": "x"
+            },
+            "parameters": {
+              "duration": 46
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expectedError": "happywan duration must be -1 or an integer between 2 and 45"
+    },
+    {
+      "name": "happywan settles exact input and output seconds",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "taskId": "dash-hw",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "model": "happywan-prime",
+          "upstreamModel": "happywan-prime",
+          "config": {}
+        },
+        {
+          "status": "SUCCESS"
+        },
+        {
+          "output": {
+            "task_status": "SUCCEEDED",
+            "video_url": "https://oss.example/v.mp4",
+            "last_frame_url": "https://oss.example/f.jpg"
+          },
+          "usage": {
+            "duration": 4.04,
+            "input_video_duration": 2.04,
+            "output_video_duration": 2,
+            "SR": 720,
+            "fps": 24
+          }
+        }
+      ],
+      "expected": {
+        "output_seconds": 2,
+        "input_video_seconds": 2.04,
+        "resolution": "720P"
+      }
+    },
+    {
+      "name": "happywan last frame artifact",
+      "hook": "listArtifacts",
+      "args": [
+        {
+          "status": "SUCCESS",
+          "data": {
+            "output": {
+              "task_status": "SUCCEEDED",
+              "video_url": "https://oss.example/v.mp4",
+              "last_frame_url": "https://oss.example/f.jpg"
+            },
+            "usage": {
+              "duration": 4.04,
+              "input_video_duration": 2.04,
+              "output_video_duration": 2,
+              "SR": 720,
+              "fps": 24
+            }
+          }
+        }
+      ],
+      "expected": [
+        {
+          "key": "video",
+          "type": "video",
+          "mimeType": "video/mp4"
+        },
+        {
+          "key": "last_frame",
+          "type": "image",
+          "mimeType": "image/jpeg"
+        }
+      ]
+    },
+    {
+      "name": "happywan last frame download",
+      "hook": "buildContentRequest",
+      "args": [
+        {
+          "artifactKey": "last_frame",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "k",
+          "data": {
+            "output": {
+              "task_status": "SUCCEEDED",
+              "video_url": "https://oss.example/v.mp4",
+              "last_frame_url": "https://oss.example/f.jpg"
+            },
+            "usage": {
+              "duration": 4.04,
+              "input_video_duration": 2.04,
+              "output_video_duration": 2,
+              "SR": 720,
+              "fps": 24
+            }
+          },
+          "clientRequest": {
+            "method": "GET"
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://oss.example/f.jpg",
+        "method": "GET",
+        "credentialless": true
+      }
+    },
+    {
+      "name": "happywan on a workspace address",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan",
+            "input": {
+              "prompt": "a fox"
+            },
+            "parameters": {
+              "duration": 2,
+              "resolution": "480P",
+              "ratio": "16:9"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "baseUrl": "https://ws1.cn-beijing.maas.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "url": "https://ws1.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer test-key",
+          "X-DashScope-Async": "enable"
+        },
+        "body": {
+          "model": "happywan",
+          "input": {
+            "prompt": "a fox"
+          },
+          "parameters": {
+            "duration": 2,
+            "resolution": "480P",
+            "ratio": "16:9"
+          }
+        },
+        "action": "text_to_video"
+      }
+    },
+    {
+      "name": "a workspace address passes the key check",
+      "hook": "checkKey",
+      "args": [
+        {
+          "baseUrl": "https://ws1.cn-beijing.maas.aliyuncs.com",
+          "config": {}
+        },
+        "sk-x"
+      ],
+      "expected": null
+    },
+    {
+      "name": "relay happywan text-to-video request",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan",
+            "input": {
+              "prompt": "a fox"
+            },
+            "parameters": {
+              "duration": 2,
+              "resolution": "480P",
+              "ratio": "16:9"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "baseUrl": "https://relay.example.com",
+          "apiKey": "relay-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {
+            "upstreamType": "openai"
+          },
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "url": "https://relay.example.com/v1/videos",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer relay-key"
+        },
+        "body": {
+          "model": "happywan",
+          "prompt": "a fox",
+          "seconds": "2",
+          "size": "854x480"
+        },
+        "action": "text_to_video"
+      }
+    },
+    {
+      "name": "relay happywan reservation",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan",
+            "input": {
+              "prompt": "a fox"
+            },
+            "parameters": {
+              "duration": 2,
+              "resolution": "480P",
+              "ratio": "16:9"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "baseUrl": "https://relay.example.com",
+          "apiKey": "relay-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {
+            "upstreamType": "openai"
+          },
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "output_seconds": 2,
+        "input_video_seconds": 0,
+        "resolution": "480P"
+      }
+    },
+    {
+      "name": "relay happywan refuses media",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan-prime",
+            "input": {
+              "prompt": "extend video 1",
+              "media": [
+                {
+                  "type": "reference_video",
+                  "url": "https://x/in.mp4"
+                }
+              ]
+            },
+            "parameters": {
+              "reference_task_type": "extend",
+              "resolution": "720P",
+              "duration": 2
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan-prime",
+          "upstreamModel": "happywan-prime",
+          "baseUrl": "https://relay.example.com",
+          "apiKey": "relay-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {
+            "upstreamType": "openai"
+          },
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expectedError": "an OpenAI-compatible relay upstream takes HappyWan text-to-v"
+    },
+    {
+      "name": "relay happywan query",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "taskId": "video_relay_1",
+          "baseUrl": "https://relay.example.com",
+          "apiKey": "relay-key",
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "config": {
+            "upstreamType": "openai"
+          }
+        }
+      ],
+      "expected": {
+        "url": "https://relay.example.com/v1/videos/video_relay_1",
+        "method": "GET",
+        "headers": {
+          "Authorization": "Bearer relay-key"
+        }
+      }
+    },
+    {
+      "name": "relay happywan completed",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "taskId": "video_relay_1",
+          "baseUrl": "https://relay.example.com",
+          "apiKey": "relay-key",
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "config": {
+            "upstreamType": "openai"
+          }
+        },
+        {
+          "id": "video_relay_1",
+          "object": "video",
+          "status": "completed",
+          "seconds": "2"
+        },
+        {
+          "status": 200,
+          "headers": {}
+        }
+      ],
+      "expected": {
+        "status": "SUCCESS",
+        "progress": "100%"
+      }
+    },
+    {
+      "name": "relay happywan settles the relay's seconds",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "taskId": "video_relay_1",
+          "baseUrl": "https://relay.example.com",
+          "apiKey": "relay-key",
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "config": {
+            "upstreamType": "openai"
+          }
+        },
+        {
+          "status": "SUCCESS"
+        },
+        {
+          "id": "video_relay_1",
+          "object": "video",
+          "status": "completed",
+          "seconds": "2"
+        }
+      ],
+      "expected": {
+        "output_seconds": 2,
+        "input_video_seconds": 0
+      }
+    },
+    {
+      "name": "new_api: happywan request goes to the middle gateway",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "happywan",
+            "input": {
+              "prompt": "a fox"
+            },
+            "parameters": {
+              "duration": 2,
+              "resolution": "480P",
+              "ratio": "16:9"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "happywan",
+          "upstreamModel": "happywan",
+          "baseUrl": "http://middle.example:3000",
+          "apiKey": "sk-gateway",
+          "authHeader": "Bearer sk-gateway",
+          "upstream": {
+            "kind": "new_api"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "url": "http://middle.example:3000/byaiden_bailian/api/v1/services/aigc/video-generation/video-synthesis",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer sk-gateway"
+        },
+        "body": {
+          "model": "happywan",
+          "input": {
+            "prompt": "a fox"
+          },
+          "parameters": {
+            "duration": 2,
+            "resolution": "480P",
+            "ratio": "16:9"
+          }
+        },
+        "action": "text_to_video"
       }
     }
   ]

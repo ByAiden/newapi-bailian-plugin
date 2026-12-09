@@ -29,7 +29,7 @@ export const meta = {
   "apiVersion": 1,
   "key": "byaiden_bailian",
   "name": { "en": "Alibaba Cloud Bailian", "zh": "阿里云百炼" },
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": { "name": "ByAiden", "url": "https://github.com/ByAiden" },
   "description": { "en": "Alibaba Cloud Bailian text, image, video and speech models on one channel", "zh": "一个渠道接入阿里云百炼文本、图片、视频与语音模型" },
   "icon": "Bailian.Color",
@@ -89,6 +89,9 @@ export const meta = {
     "wan2.6-i2v",
     "wan2.6-i2v-flash",
     "wan2.5-i2v-preview",
+    "happywan",
+    "happywan-prime",
+    "happywan-prime-us",
     "qwen-audio-3.0-tts-plus",
     "qwen-audio-3.0-asr-flash"
   ],
@@ -202,6 +205,31 @@ export const meta = {
       ]
     },
     {
+      "models": ["happywan", "happywan-prime", "happywan-prime-us"],
+      "schema": {
+        "output_seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": { "en": "Output video unit price", "zh": "输出视频单价" }
+        },
+        "input_video_seconds": {
+          "type": "number",
+          "unit": "second",
+          "description": { "en": "Input video unit price", "zh": "输入视频单价" }
+        },
+        "resolution": {
+          "enum": ["480P", "720P", "1080P"],
+          "enumLabels": { "480P": {"en": "480P", "zh": "480P"}, "720P": {"en": "720P", "zh": "720P"}, "1080P": {"en": "1080P", "zh": "1080P"} },
+          "description": { "en": "Output video resolution", "zh": "输出视频分辨率" }
+        }
+      },
+      "examples": [
+        { "label": "480P · 5s", "facts": {"output_seconds": 5, "input_video_seconds": 0, "resolution": "480P"} },
+        { "label": "1080P · 5s", "facts": {"output_seconds": 5, "input_video_seconds": 0, "resolution": "1080P"} },
+        { "label": "720P · 5s extension of a 5s video", "facts": {"output_seconds": 5, "input_video_seconds": 5, "resolution": "720P"} }
+      ]
+    },
+    {
       "models": ["wan2.7-t2v", "wan2.7-t2v-2026-06-12", "wan2.7-t2v-2026-04-25", "wan2.7-i2v", "wan2.7-i2v-2026-04-25", "wan2.6-t2v", "wan2.6-i2v"],
       "schema": {
         "seconds": {
@@ -312,7 +340,10 @@ export const meta = {
         "wan2.5-t2v-preview",
         "wan2.6-i2v",
         "wan2.6-i2v-flash",
-        "wan2.5-i2v-preview"
+        "wan2.5-i2v-preview",
+        "happywan",
+        "happywan-prime",
+        "happywan-prime-us"
       ],
       "decode": "createVideo",
       "render": "videoCreated"
@@ -358,7 +389,10 @@ export const meta = {
         "wan2.5-t2v-preview",
         "wan2.6-i2v",
         "wan2.6-i2v-flash",
-        "wan2.5-i2v-preview"
+        "wan2.5-i2v-preview",
+        "happywan",
+        "happywan-prime",
+        "happywan-prime-us"
       ]
     }
   ],
@@ -378,8 +412,8 @@ export const meta = {
         "type": "string",
         "title": { "en": "Upstream type", "zh": "上游类型" },
         "description": {
-          "en": "Bailian API: the Base URL is a DashScope address (blank = https://dashscope.aliyuncs.com). OpenAI-compatible relay: the Base URL is the root of a relay that speaks OpenAI's API; text, embeddings, speech, transcription and image generation go there, video is not available.",
-          "zh": "百炼 API：Base URL 为 DashScope 地址（留空即 https://dashscope.aliyuncs.com）。OpenAI 兼容中转：Base URL 填兼容 OpenAI 接口的中转根地址，文本、向量、语音合成、语音识别和图片生成都发往该地址，不提供视频。"
+          "en": "Bailian API: the Base URL is a DashScope address (blank = https://dashscope.aliyuncs.com) or a workspace address (https://WORKSPACE_ID.REGION.maas.aliyuncs.com). OpenAI-compatible relay: the Base URL is the root of a relay that speaks OpenAI's API; text, embeddings, speech, transcription, image generation and HappyWan text-to-video go there; other video models are not available.",
+          "zh": "百炼 API：Base URL 为 DashScope 地址（留空即 https://dashscope.aliyuncs.com）或业务空间地址（https://WORKSPACE_ID.REGION.maas.aliyuncs.com）。OpenAI 兼容中转：Base URL 填兼容 OpenAI 接口的中转根地址，文本、向量、语音合成、语音识别、图片生成和 HappyWan 文生视频都发往该地址，不提供其他视频模型。"
         },
         "enum": ["bailian", "openai"],
         "enumTitles": [
@@ -454,12 +488,15 @@ export const IMAGE_MODELS = {
 const RATIOS_5 = ["16:9", "9:16", "1:1", "4:3", "3:4"];
 const RATIOS_WAN3 = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "adaptive"];
 const RATIOS_HORSE = ["16:9", "9:16", "1:1", "4:3", "3:4", "4:5", "5:4", "9:21", "21:9"];
+const RATIOS_HAPPYWAN = ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"];
 export const VIDEO_RESOLUTIONS = ["480P", "720P", "1080P"];
 const HD_RESOLUTIONS = ["720P", "1080P"];
 
 // kind: wan3 (Wan 3.0 all-round), t2v / i2v / r2v (HappyHorse 1.1), t27 (Wan 2.7 text to
 // video), i27 (Wan 2.7 image to video: first and last frame, driving audio, first clip),
-// size (Wan 2.6 / 2.5 text to video with a pixel size), img (Wan 2.6 / 2.5 first frame).
+// size (Wan 2.6 / 2.5 text to video with a pixel size), img (Wan 2.6 / 2.5 first frame),
+// hw (HappyWan: text, first / last frame, references, edit and extend; input and
+// output video seconds billed separately).
 export const VIDEO_MODELS = {
   "wan3.0-video": { kind: "wan3", minDuration: 2, maxDuration: 30, ratios: RATIOS_WAN3, defaultRatio: "adaptive" },
   "wan3.0-video-prime": { kind: "wan3", minDuration: 2, maxDuration: 30, ratios: RATIOS_WAN3, defaultRatio: "adaptive" },
@@ -476,6 +513,9 @@ export const VIDEO_MODELS = {
   "wan2.6-i2v": { kind: "img", resolutions: HD_RESOLUTIONS, minDuration: 2, maxDuration: 15, ratios: null, shotType: true },
   "wan2.6-i2v-flash": { kind: "img", resolutions: HD_RESOLUTIONS, minDuration: 2, maxDuration: 15, ratios: null, shotType: true, audio: true },
   "wan2.5-i2v-preview": { kind: "img", resolutions: VIDEO_RESOLUTIONS, durations: [5, 10], ratios: null },
+  "happywan": { kind: "hw", minDuration: 2, maxDuration: 45, ratios: RATIOS_HAPPYWAN, defaultRatio: "adaptive" },
+  "happywan-prime": { kind: "hw", minDuration: 2, maxDuration: 45, ratios: RATIOS_HAPPYWAN, defaultRatio: "adaptive" },
+  "happywan-prime-us": { kind: "hw", minDuration: 2, maxDuration: 45, ratios: RATIOS_HAPPYWAN, defaultRatio: "adaptive", region: "us-east-1" },
 };
 export const TTS_MODELS = ["qwen-audio-3.0-tts-plus"];
 export const ASR_MODELS = ["qwen-audio-3.0-asr-flash"];
@@ -510,6 +550,11 @@ export function payAsYouGoHost(baseUrl) {
   return /^dashscope(-intl)?\.aliyuncs\.com$/.test(host);
 }
 
+// Region-only models (happywan-prime-us, US workspaces) are not added on the DashScope hosts.
+function regionServes(id) {
+  return !(own(VIDEO_MODELS, id) && VIDEO_MODELS[id].region);
+}
+
 // Bailian's pay-as-you-go model list leaves out video models and the Wan 2.6 / 2.5
 // image models, which the same key can call; a pay-as-you-go channel gets them added.
 export function modelListReply(response, state, baseUrl) {
@@ -526,7 +571,7 @@ export function modelListReply(response, state, baseUrl) {
   if (parsed.has_more === true && last && pages < MODEL_LIST_MAX_PAGES) {
     return { next: { method: "GET", path: MODEL_LIST_PATH + "?after=" + encodeURIComponent(last) }, state: { kind: "models", ids: ids, pages: pages, payg: payg } };
   }
-  if (payg) for (const id of Object.keys(IMAGE_MODELS).concat(Object.keys(VIDEO_MODELS))) if (ids.indexOf(id) < 0) ids.push(id);
+  if (payg) for (const id of Object.keys(IMAGE_MODELS).concat(Object.keys(VIDEO_MODELS))) if (ids.indexOf(id) < 0 && regionServes(id)) ids.push(id);
   return { body: { object: "list", data: ids.map(function (id) { return { id: id, object: "model", owned_by: "bailian" }; }) }, contentType: "application/json" };
 }
 const TRANSCRIPTION_PATH = "/v1/audio/transcriptions";
@@ -537,6 +582,16 @@ const MAX_INPUT_IMAGE_BYTES = 20971520;
 const QWEN3_1K_MAX_PIXELS = 2250000;
 // Longest billable wan3.0 output (smart duration -1 or reference-video input).
 const WAN3_MAX_SECONDS = 30;
+// HappyWan: longest output (smart duration -1) and longest total of input videos.
+const HAPPYWAN_MAX_SECONDS = 45;
+const HAPPYWAN_TASK_TYPES = ["auto", "reference", "edit", "extend"];
+const HAPPYWAN_FORMATS = ["mp4", "mov"];
+// Output pixel sizes, sent as an OpenAI size to a relay.
+const HAPPYWAN_SIZES = {
+  "480P": { "16:9": "854x480", "4:3": "752x560", "1:1": "640x640", "3:4": "560x752", "9:16": "480x854", "21:9": "992x432" },
+  "720P": { "16:9": "1280x720", "4:3": "1112x834", "1:1": "960x960", "3:4": "834x1112", "9:16": "720x1280", "21:9": "1470x630" },
+  "1080P": { "16:9": "1920x1080", "4:3": "1664x1248", "1:1": "1440x1440", "3:4": "1248x1664", "9:16": "1080x1920", "21:9": "2206x946" },
+};
 
 const SERVICE = {
   multimodal: "/api/v1/services/aigc/multimodal-generation/generation",
@@ -905,9 +960,11 @@ const VIDEO_PARAMS = {
   i27: ["resolution", "duration", "prompt_extend", "watermark", "seed"],
   size: ["size", "resolution", "ratio", "duration", "prompt_extend", "shot_type", "watermark", "seed"],
   img: ["resolution", "duration", "prompt_extend", "shot_type", "audio", "watermark", "seed"],
+  hw: ["reference_task_type", "resolution", "ratio", "duration", "audio", "return_last_frame", "output_format", "watermark"],
 };
 const VIDEO_INPUT = {
   wan3: ["prompt", "negative_prompt", "media"],
+  hw: ["prompt", "media"],
   t2v: ["prompt"],
   i2v: ["prompt", "media"],
   r2v: ["prompt", "media"],
@@ -922,6 +979,7 @@ const MEDIA_LIMITS = {
   i2v: { first_frame: 1 },
   r2v: { reference_image: 9 },
   i27: { first_frame: 1, last_frame: 1, driving_audio: 1, first_clip: 1 },
+  hw: { first_frame: 1, last_frame: 1, reference_image: 50, reference_video: 10, reference_audio: 10 },
 };
 const TEXT_ONLY_VIDEO = { t2v: "happyhorse-1.1-i2v or happyhorse-1.1-r2v", t27: "wan2.7-i2v", size: "wan2.6-i2v" };
 
@@ -1001,7 +1059,7 @@ export function buildVideoBody(ctx) {
     if (key === "audio" && kind === "img" && !profile.audio) fail("parameters.audio is not supported by " + model);
     parameters[key] = clone(rawParameters[key]);
   }
-  for (const key of ["prompt_extend", "watermark", "audio"]) {
+  for (const key of ["prompt_extend", "watermark", "audio", "return_last_frame"]) {
     if (parameters[key] !== undefined && typeof parameters[key] !== "boolean") fail(key + " must be a boolean");
   }
   for (const key of ["prompt", "negative_prompt"]) if (input[key] !== undefined && typeof input[key] !== "string") fail(key + " must be a string");
@@ -1060,11 +1118,28 @@ export function buildVideoBody(ctx) {
     if ((frames && references) || (counts.file && counts.link) || (counts.last_frame && !counts.first_frame)) fail("unsupported wan3.0 input.media combination");
     if (!hasPrompt && !input.media) fail(model + " requires a prompt or input.media");
   }
+  // HappyWan task types: text and first / last frame requests are auto; reference,
+  // edit and extend need reference media, edit and extend a reference_video.
+  let taskType = "";
+  if (kind === "hw") {
+    const type = parameters.reference_task_type;
+    if (type !== undefined && !HAPPYWAN_TASK_TYPES.includes(type)) fail("reference_task_type must be one of " + HAPPYWAN_TASK_TYPES.join(", "));
+    taskType = type === undefined ? "auto" : type;
+    const frames = counts.first_frame || counts.last_frame;
+    const references = counts.reference_image || counts.reference_video || counts.reference_audio;
+    if (frames && references) fail(model + " takes first_frame / last_frame or reference media (reference_image, reference_video, reference_audio), not both");
+    if (!hasPrompt && !input.media) fail(model + " requires a prompt or input.media");
+    if (taskType !== "auto" && !references) fail("reference_task_type " + taskType + " needs reference media; text-to-video and first / last frame requests use auto");
+    if ((taskType === "edit" || taskType === "extend") && !counts.reference_video) fail("reference_task_type " + taskType + " requires a reference_video");
+    if (taskType === "extend" && (counts.reference_image || counts.reference_audio)) fail("reference_task_type extend takes reference_video media only");
+    if (parameters.output_format !== undefined && !HAPPYWAN_FORMATS.includes(parameters.output_format)) fail("output_format must be mp4 or mov");
+  }
+  const adaptiveOnly = taskType === "edit" || taskType === "extend";
 
   // Resolution: the size parameter (Wan 2.6 / 2.5 text to video) or a resolution tier.
   const resolutions = profile.resolutions || VIDEO_RESOLUTIONS;
   let ratio = parameters.ratio;
-  if (ratio === undefined && profile.ratios && typeof req.ratioFromSize === "string" && req.ratioFromSize) ratio = req.ratioFromSize;
+  if (ratio === undefined && profile.ratios && !adaptiveOnly && typeof req.ratioFromSize === "string" && req.ratioFromSize) ratio = req.ratioFromSize;
   let resolution;
   if (kind === "size" && parameters.size !== undefined) {
     if (parameters.resolution !== undefined || parameters.ratio !== undefined) fail("send either size or resolution and ratio, not both");
@@ -1091,14 +1166,18 @@ export function buildVideoBody(ctx) {
     }
   }
 
-  if (parameters.duration === undefined) parameters.duration = 5;
+  if (adaptiveOnly && ratio !== "adaptive") fail("reference_task_type " + taskType + " requires ratio adaptive");
+
+  if (parameters.duration === undefined) parameters.duration = taskType === "edit" ? -1 : 5;
   if (typeof parameters.duration === "string" && parameters.duration.trim() !== "") parameters.duration = Number(parameters.duration);
   const duration = parameters.duration;
-  const smart = kind === "wan3" && duration === -1;
+  const smartDuration = kind === "wan3" || kind === "hw";
+  const smart = smartDuration && duration === -1;
   if (profile.durations) {
     if (!profile.durations.includes(duration)) fail(model + " duration must be one of " + profile.durations.join(", "));
   } else if (!smart && (!Number.isInteger(duration) || duration < profile.minDuration || duration > profile.maxDuration))
-    fail(model + " duration must be " + (kind === "wan3" ? "-1 or " : "") + "an integer between " + profile.minDuration + " and " + profile.maxDuration);
+    fail(model + " duration must be " + (smartDuration ? "-1 or " : "") + "an integer between " + profile.minDuration + " and " + profile.maxDuration);
+  if (taskType === "edit" && duration !== -1) fail("reference_task_type edit requires duration -1 (the output follows the input video)");
   const minSeed = kind === "wan3" ? -1 : 0;
   if (parameters.seed !== undefined && (!Number.isInteger(parameters.seed) || parameters.seed < minSeed || parameters.seed > 2147483647))
     fail("seed must be an integer between " + minSeed + " and 2147483647");
@@ -1113,6 +1192,14 @@ export function buildVideoBody(ctx) {
   const action = input.media || input.img_url ? "image_to_video" : "text_to_video";
   const result = { body: { model: model, input: input, parameters: parameters }, seconds: seconds, resolution: resolution, action: action };
   if (profile.audio) result.audio = parameters.audio;
+  if (kind === "hw") {
+    // Reserve the longest output for smart duration and the longest input when
+    // reference videos are sent; settlement uses the seconds Bailian reports.
+    result.seconds = smart ? HAPPYWAN_MAX_SECONDS : duration;
+    result.inputSeconds = counts.reference_video ? HAPPYWAN_MAX_SECONDS : 0;
+    result.taskType = taskType;
+    result.ratio = ratio;
+  }
   return result;
 }
 
@@ -1121,10 +1208,69 @@ export function videoUrl(body) {
   return trimmed(output.video_url) || trimmed(isObject(output.results) ? output.results.video_url : "");
 }
 
+function lastFrameUrl(body) {
+  const output = (isObject(body) && isObject(body.output)) ? body.output : {};
+  return trimmed(output.last_frame_url);
+}
+
+function happyWan(ctx) {
+  const profile = videoProfile(ctx);
+  return !!profile && profile.kind === "hw";
+}
+
+// An OpenAI video object from a relay upstream ({id, object: "video", status}).
+function relayVideoObject(body) {
+  return isObject(body) && !isObject(body.output) && (body.object === "video" || (typeof body.status === "string" && typeof body.id === "string"));
+}
+
+const RELAY_VIDEO_ONLY = "an OpenAI-compatible relay upstream takes HappyWan text-to-video requests on /v1/videos only; input images and media are not supported";
+const RELAY_VIDEO_PARAMS = ["reference_task_type", "resolution", "ratio", "duration", "audio", "watermark"];
+
+// HappyWan text to video on a relay: POST /v1/videos with the model, prompt,
+// seconds and an OpenAI size (or the resolution when the ratio is adaptive).
+export function buildRelayVideoBody(ctx) {
+  const req = ctx.requestBody || {};
+  if (req.native) fail("the DashScope endpoints are not available when the channel's upstream type is OpenAI-compatible relay; use /v1/videos");
+  const input = isObject(req.input) ? req.input : {};
+  if ((Array.isArray(req.images) && req.images.length) || input.media !== undefined) fail(RELAY_VIDEO_ONLY);
+  for (const key of Object.keys(isObject(req.parameters) ? req.parameters : {}))
+    if (!RELAY_VIDEO_PARAMS.includes(key)) fail("parameters." + key + " is not available on an OpenAI-compatible relay upstream");
+  const built = buildVideoBody(ctx);
+  if (built.taskType !== "auto") fail(RELAY_VIDEO_ONLY);
+  const parameters = built.body.parameters;
+  if (parameters.duration === -1) fail("seconds -1 (smart duration) is not available on an OpenAI-compatible relay upstream; send seconds from 2 to 45");
+  const body = { model: built.body.model, prompt: built.body.input.prompt, seconds: String(parameters.duration) };
+  if (built.ratio && built.ratio !== "adaptive") body.size = HAPPYWAN_SIZES[built.resolution][built.ratio];
+  else body.resolution = built.resolution;
+  if (parameters.audio !== undefined) body.audio = parameters.audio;
+  if (parameters.watermark !== undefined) body.watermark = parameters.watermark;
+  return { body: body, built: built };
+}
+
+function relayBase(ctx) {
+  return String(ctx.baseUrl || "").replace(/\/+$/, "");
+}
+
+function videoFacts(built) {
+  if (built.inputSeconds !== undefined) return { output_seconds: built.seconds, input_video_seconds: built.inputSeconds, resolution: built.resolution };
+  const facts = { seconds: built.seconds, resolution: built.resolution };
+  if (built.audio !== undefined) facts.audio = built.audio;
+  return facts;
+}
+
 // ---------------------------------------------------------------------------
 // Driver hooks (task part)
 
 export function buildSubmitRequest(ctx) {
+  if (viaRelay(ctx) && happyWan(ctx)) {
+    return {
+      url: relayBase(ctx) + "/v1/videos",
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + ctx.apiKey },
+      body: buildRelayVideoBody(ctx).body,
+      action: "text_to_video",
+    };
+  }
   if (viaRelay(ctx)) {
     if (!imageProfile(ctx)) fail(videoProfile(ctx) ? RELAY_NO_VIDEO : "unsupported model: " + modelOf(ctx));
     const relay = buildRelayImageBody(ctx);
@@ -1158,6 +1304,13 @@ export function buildSubmitRequest(ctx) {
 
 export function parseSubmitResponse(ctx, resp) {
   const body = (resp && resp.body) || {};
+  if (viaRelay(ctx) && happyWan(ctx)) {
+    if (!isObject(body)) fail("the relay returned an unreadable video reply");
+    if (isObject(body.error)) fail(String(body.error.message || body.error.code || "the relay returned an error"));
+    if (!trimmed(body.id)) fail("the relay's video reply has no id");
+    if (body.status === "failed") fail("the relay failed the video task");
+    return { taskId: trimmed(body.id), taskData: body };
+  }
   if (viaRelay(ctx)) {
     if (!isObject(body)) fail("the relay returned an unreadable image reply");
     if (isObject(body.error)) fail(String(body.error.message || body.error.code || "the relay returned an error"));
@@ -1186,6 +1339,11 @@ export function parseSubmitResponse(ctx, resp) {
 }
 
 export function extractUsage(ctx) {
+  if (viaRelay(ctx) && happyWan(ctx)) {
+    const relay = buildRelayVideoBody(ctx);
+    if (ctx.usagePurpose === "billing_ratios") return null;
+    return videoFacts(relay.built);
+  }
   if (viaRelay(ctx)) {
     if (!imageProfile(ctx)) fail(videoProfile(ctx) ? RELAY_NO_VIDEO : "unsupported model: " + modelOf(ctx));
     const facts = imageEstimate(ctx, buildRelayImageBody(ctx).built);
@@ -1199,9 +1357,7 @@ export function extractUsage(ctx) {
   }
   const built = buildVideoBody(ctx);
   if (ctx.usagePurpose === "billing_ratios") return null;
-  const facts = { seconds: built.seconds, resolution: built.resolution };
-  if (built.audio !== undefined) facts.audio = built.audio;
-  return facts;
+  return videoFacts(built);
 }
 
 // Legacy per-call pricing: the delivered image count.
@@ -1217,11 +1373,21 @@ export function extractUsageOnComplete(task, result, body) {
     const facts = imageUsage(task, body);
     return Object.keys(facts).length ? facts : null;
   }
+  if (relayVideoObject(body)) {
+    // A relay reports the seconds it delivered; the resolution stays as reserved.
+    const delivered = typeof body.seconds === "string" || typeof body.seconds === "number" ? Number(body.seconds) : NaN;
+    return isFinite(delivered) && delivered > 0 && delivered <= HAPPYWAN_MAX_SECONDS ? { output_seconds: delivered, input_video_seconds: 0 } : null;
+  }
   const usage = isObject(body.usage) ? body.usage : {};
   const output = isObject(body.output) ? body.output : {};
   const facts = {};
   const profile = videoProfile(task) || {};
-  if (profile.kind === "wan3") {
+  if (profile.kind === "hw") {
+    // HappyWan bills input and output video seconds separately, both at the
+    // output resolution's prices; the exact (fractional) seconds are kept.
+    if (typeof usage.output_video_duration === "number") facts.output_seconds = Math.min(usage.output_video_duration, HAPPYWAN_MAX_SECONDS);
+    if (typeof usage.input_video_duration === "number") facts.input_video_seconds = Math.min(usage.input_video_duration, HAPPYWAN_MAX_SECONDS);
+  } else if (profile.kind === "wan3") {
     // Wan 3.0 bills input + output seconds; partial statistics keep the reservation.
     const outputSeconds = usage.output_video_duration !== undefined ? usage.output_video_duration : usage.duration;
     const inputSeconds = usage.input_video_duration;
@@ -1244,10 +1410,22 @@ export function extractUsageOnComplete(task, result, body) {
 }
 
 export function buildQueryRequest(ctx) {
+  if (viaRelay(ctx)) return { url: relayBase(ctx) + "/v1/videos/" + encodeURIComponent(ctx.taskId), method: "GET", headers: { Authorization: "Bearer " + ctx.apiKey } };
   return { url: apiUrl(ctx, "/api/v1/tasks/" + encodeURIComponent(ctx.taskId)), method: "GET", headers: { Authorization: "Bearer " + ctx.apiKey } };
 }
 
 export function parseTaskResult(ctx, body) {
+  if (relayVideoObject(body)) {
+    const statuses = { queued: "QUEUED", in_progress: "IN_PROGRESS", completed: "SUCCESS", failed: "FAILURE" };
+    const status = statuses[body.status];
+    if (status === "SUCCESS") return { status: "SUCCESS", progress: "100%" };
+    if (status === "FAILURE") {
+      const error = isObject(body.error) ? body.error : {};
+      return { status: "FAILURE", reason: String(error.message || error.code || "the relay failed the video task") };
+    }
+    if (status) return { status: status };
+    return { status: "UNKNOWN", reason: "unrecognized task status: " + String(body.status || "") };
+  }
   const output = (isObject(body) && isObject(body.output)) ? body.output : {};
   const status = output.task_status;
   if (status === "PENDING") return { status: "QUEUED" };
@@ -1279,7 +1457,13 @@ function vendorFailure(output) {
 
 export function listArtifacts(task) {
   if (!task || task.status !== "SUCCESS") return [];
-  return videoUrl(task.data) ? [{ key: "video", type: "video", mimeType: "video/mp4" }] : [];
+  if (relayVideoObject(task.data)) return [{ key: "video", type: "video", mimeType: "video/mp4" }];
+  if (!videoUrl(task.data)) return [];
+  const output = isObject(task.data.output) ? task.data.output : {};
+  const artifacts = [{ key: "video", type: "video", mimeType: output.output_format === "mov" ? "video/quicktime" : "video/mp4" }];
+  // HappyWan with return_last_frame: the last frame as a JPEG image.
+  if (lastFrameUrl(task.data)) artifacts.push({ key: "last_frame", type: "image", mimeType: "image/jpeg" });
+  return artifacts;
 }
 
 // Video URLs are signed and expire after 24 hours: ask Bailian for a fresh
@@ -1295,7 +1479,16 @@ export function buildContentRequest(ctx) {
       headers: { Authorization: "Bearer " + ctx.apiKey },
     };
   }
-  if (ctx.artifactKey !== "video") fail("artifact_not_found");
+  if (viaRelay(ctx) || relayVideoObject(ctx.data)) {
+    if (ctx.artifactKey !== "video" || !ctx.upstreamTaskId) fail("artifact_not_found");
+    return {
+      url: relayBase(ctx) + "/v1/videos/" + encodeURIComponent(ctx.upstreamTaskId) + "/content",
+      method: (ctx.clientRequest && ctx.clientRequest.method) || "GET",
+      headers: { Authorization: "Bearer " + ctx.apiKey },
+    };
+  }
+  if (ctx.artifactKey !== "video" && ctx.artifactKey !== "last_frame") fail("artifact_not_found");
+  const pick = ctx.artifactKey === "last_frame" ? lastFrameUrl : videoUrl;
   let url = "";
   if (ctx.upstreamTaskId && typeof utils !== "undefined" && utils && typeof utils.fetch === "function") {
     try {
@@ -1304,12 +1497,12 @@ export function buildContentRequest(ctx) {
         method: "GET",
         headers: { Authorization: "Bearer " + ctx.apiKey },
       });
-      if (fresh && fresh.status >= 200 && fresh.status < 300) url = videoUrl(fresh.body);
+      if (fresh && fresh.status >= 200 && fresh.status < 300) url = pick(fresh.body);
     } catch (e) {
       url = "";
     }
   }
-  if (!url) url = videoUrl(ctx.data);
+  if (!url) url = pick(ctx.data);
   if (!url) fail("artifact_not_found");
   return { url: url, method: (ctx.clientRequest && ctx.clientRequest.method) || "GET", credentialless: true };
 }
@@ -1335,7 +1528,8 @@ function nativeImage(ctx, mode) {
 function taskCreated(ctx, task) {
   const data = task.data || {};
   const output = isObject(data.output) ? data.output : {};
-  return { request_id: data.request_id || "", output: { task_id: task.task_id, task_status: output.task_status || "PENDING" } };
+  // The gateway task id stands in for Bailian's own request id.
+  return { request_id: task.task_id, output: { task_id: task.task_id, task_status: output.task_status || "PENDING" } };
 }
 
 export const native = {
@@ -1379,7 +1573,7 @@ export const native = {
   createVideo: function (ctx) {
     const req = jsonBody(ctx);
     for (const key of Object.keys(req)) if (!["model", "input", "parameters"].includes(key)) fail("unsupported field: " + key);
-    const requestBody = { model: req.model, input: clone(objectValue(req.input, "input")), parameters: clone(objectValue(req.parameters, "parameters")) };
+    const requestBody = { model: req.model, input: clone(objectValue(req.input, "input")), parameters: clone(objectValue(req.parameters, "parameters")), native: true };
     const media = requestBody.input.media;
     const withImage = (Array.isArray(media) && media.length) || requestBody.input.img_url !== undefined;
     return { kind: "submit", model: req.model, action: withImage ? "image_to_video" : "text_to_video", requestBody: requestBody };
@@ -1388,8 +1582,21 @@ export const native = {
   // Bailian's task reply; the video URL is the gateway's own download link
   // when available, and the gateway can fail a task Bailian still runs.
   taskStatus: function (ctx, task) {
+    if (relayVideoObject(task.data)) {
+      const states = { queued: "PENDING", in_progress: "RUNNING", completed: "SUCCEEDED", failed: "FAILED" };
+      const relayed = { task_id: task.task_id, task_status: states[task.data.status] || "UNKNOWN" };
+      const relayVideo = ctx && ctx.artifacts && ctx.artifacts.video;
+      if (relayVideo && relayVideo.url) relayed.video_url = relayVideo.url;
+      return { request_id: task.task_id, output: relayed };
+    }
     const data = clone(task.data || {});
     const output = Object.assign({}, isObject(data.output) ? data.output : {}, { task_id: task.task_id });
+    // HappyWan's last frame: the gateway's link, never Bailian's own.
+    if (output.last_frame_url !== undefined) {
+      const frame = ctx && ctx.artifacts && ctx.artifacts.last_frame;
+      if (frame && frame.url) output.last_frame_url = frame.url;
+      else delete output.last_frame_url;
+    }
     if (task.status === "FAILURE" && ["PENDING", "RUNNING", undefined].includes(output.task_status)) {
       output.task_status = "FAILED";
       output.code = "InternalError";
@@ -1398,6 +1605,7 @@ export const native = {
     const artifact = ctx && ctx.artifacts && ctx.artifacts.video;
     if (artifact && artifact.url && output.video_url) output.video_url = artifact.url;
     data.output = output;
+    if (data.request_id !== undefined) data.request_id = task.task_id;
     return data;
   },
   error: function (ctx, error) {
@@ -1442,7 +1650,9 @@ function multipartFields(body, numeric, booleans) {
 const OPENAI_IMAGE_PASSTHROUGH = ["n", "size", "negative_prompt", "prompt_extend", "prompt_extend_mode", "enable_thinking", "watermark", "seed", "enable_sequential", "thinking_mode", "bbox_list", "color_palette"];
 const OPENAI_IMAGE_FIELDS = ["model", "prompt", "response_format", "image", "images", "mask", "stream", "user", "parameters"].concat(OPENAI_IMAGE_PASSTHROUGH);
 
-const OPENAI_VIDEO_FIELDS = ["model", "prompt", "seconds", "duration", "size", "resolution", "ratio", "input_reference", "image", "images", "metadata", "watermark", "seed", "prompt_extend", "audio", "audio_url", "shot_type", "negative_prompt", "media", "user"];
+const OPENAI_VIDEO_FIELDS = ["model", "prompt", "seconds", "duration", "size", "resolution", "ratio", "input_reference", "image", "images", "metadata", "watermark", "seed", "prompt_extend", "audio", "audio_url", "shot_type", "negative_prompt", "media", "user", "reference_task_type", "return_last_frame", "output_format"];
+// Top-level OpenAI video fields that go to the DashScope parameters as sent.
+const OPENAI_VIDEO_PARAMS = ["ratio", "watermark", "seed", "prompt_extend", "audio", "shot_type", "reference_task_type", "return_last_frame", "output_format"];
 
 export const protocols = {
   openai_image: {
@@ -1498,7 +1708,7 @@ export const protocols = {
         if (!isObject(ctx.body.value)) fail("request body must be an object");
         req = ctx.body.value;
       } else if (ctx.body && ctx.body.kind === "multipart") {
-        req = multipartFields(ctx.body, ["seconds", "duration", "seed"], ["watermark", "prompt_extend", "audio"]);
+        req = multipartFields(ctx.body, ["seconds", "duration", "seed"], ["watermark", "prompt_extend", "audio", "return_last_frame"]);
         for (const file of ctx.body.files || []) {
           if (!/^(input_reference|image|images)(\[\d*\])?$/.test(file.field)) fail("unsupported file field: " + file.field);
           uploads.push({ __fileRef: file.ref, encoding: "dataUrl", mimeType: trimmed(file.mimeType).toLowerCase() || "image/png", maxBytes: MAX_INPUT_IMAGE_BYTES });
@@ -1523,7 +1733,7 @@ export const protocols = {
         if (size.ratio) ratioFromSize = size.ratio;
       }
       if (req.resolution !== undefined) parameters.resolution = normalizeResolution(req.resolution);
-      for (const key of ["ratio", "watermark", "seed", "prompt_extend", "audio", "shot_type"]) if (req[key] !== undefined) parameters[key] = req[key];
+      for (const key of OPENAI_VIDEO_PARAMS) if (req[key] !== undefined) parameters[key] = req[key];
       if (parameters.resolution !== undefined) parameters.resolution = normalizeResolution(parameters.resolution);
       const images = [];
       for (const value of [].concat(req.input_reference === undefined ? [] : req.input_reference, req.image === undefined ? [] : req.image, req.images === undefined ? [] : req.images)) {
@@ -1540,6 +1750,12 @@ export const protocols = {
     },
     render: function (ctx, task) {
       const data = task.data || {};
+      if (relayVideoObject(data)) {
+        const relayed = { status: ["queued", "in_progress", "completed", "failed"].includes(data.status) ? data.status : "queued" };
+        if (data.seconds !== undefined) relayed.seconds = String(data.seconds);
+        if (isObject(data.error)) relayed.error = { code: String(data.error.code || ""), message: String(data.error.message || "") };
+        return relayed;
+      }
       const output = isObject(data.output) ? data.output : {};
       const statuses = { PENDING: "queued", RUNNING: "in_progress", SUCCEEDED: "completed", FAILED: "failed", CANCELED: "failed", UNKNOWN: "failed" };
       const reply = { status: statuses[output.task_status] || "queued" };

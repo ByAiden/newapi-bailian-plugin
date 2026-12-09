@@ -122,10 +122,12 @@ test("routes and protocols are scoped to the task models", () => {
   }
 });
 
-test("no retired or region-only models are declared", () => {
+test("no retired models are declared; region-only models name their region", () => {
   for (const model of meta.models) {
-    assert.doesNotMatch(model, /^(wan2\.[0-2]|wanx|qwen-image(-plus|-max|-edit)?(-\d{4}-\d{2}-\d{2})?$)|-us$/, model);
+    assert.doesNotMatch(model, /^(wan2\.[0-2]|wanx|qwen-image(-plus|-max|-edit)?(-\d{4}-\d{2}-\d{2})?$)/, model);
+    if (/-us$/.test(model)) assert.equal((VIDEO_MODELS[model] || {}).region, "us-east-1", model);
   }
+  assert.deepEqual(meta.models.filter((m) => /-us$/.test(m)), ["happywan-prime-us"]);
 });
 
 test("usage profiles cover every task model once with complete examples", () => {
@@ -422,7 +424,7 @@ test("native video routes", () => {
   const intent = native.createVideo(deepFreeze({ body: { kind: "json", value: body }, requestHeaders: {} }));
   const req = buildSubmitRequest(driver(intent.requestBody));
   assert.deepEqual(req.body.parameters, { resolution: "480P", duration: 3, ratio: "16:9" });
-  assert.deepEqual(native.videoCreated({}, deepFreeze({ task_id: "task_pub", data: SUBMIT_REPLY })), { request_id: "r1", output: { task_id: "task_pub", task_status: "PENDING" } });
+  assert.deepEqual(native.videoCreated({}, deepFreeze({ task_id: "task_pub", data: SUBMIT_REPLY })), { request_id: "task_pub", output: { task_id: "task_pub", task_status: "PENDING" } }, "Bailian's request id is replaced");
   const status = native.taskStatus(deepFreeze({ artifacts: { video: { key: "video", type: "video", url: "https://gw/v" } } }), deepFreeze({ task_id: "task_pub", status: "SUCCESS", data: DONE_REPLY }));
   assert.equal(status.output.task_id, "task_pub");
   assert.equal(status.output.video_url, "https://gw/v");
@@ -571,7 +573,7 @@ test("native image routes: image-generation async and legacy image-synthesis bod
   assert.deepEqual(parseSubmitResponse(ctx, { statusCode: 200, body: { output: { task_id: "t-26", task_status: "PENDING" } } }).taskId, "t-26");
   const choices = { output: { task_status: "SUCCEEDED", choices: [{ message: { content: [{ image: "https://oss/a.png" }] } }] }, usage: { image_count: 1 } };
   assert.equal(parseTaskResult({ model: "wan2.6-t2i" }, choices).url, "https://oss/a.png");
-  assert.deepEqual(native.taskCreated({}, { task_id: "task_pub", data: { request_id: "r", output: { task_id: "t-26", task_status: "PENDING" } } }), { request_id: "r", output: { task_id: "task_pub", task_status: "PENDING" } });
+  assert.deepEqual(native.taskCreated({}, { task_id: "task_pub", data: { request_id: "r", output: { task_id: "t-26", task_status: "PENDING" } } }), { request_id: "task_pub", output: { task_id: "task_pub", task_status: "PENDING" } });
 
   const legacy = { model: "wan2.5-i2i-preview", input: { prompt: "blue", images: [IMG], negative_prompt: "red" }, parameters: { n: 1, size: "1024*1024" } };
   const decoded = native.createLegacyImage(deepFreeze({ body: { kind: "json", value: legacy }, requestHeaders: {} }));
@@ -588,6 +590,7 @@ test("native image routes: image-generation async and legacy image-synthesis bod
 const minimalVideo = {
   wan3: { prompt: "a fox" }, t2v: { prompt: "a fox" }, i2v: { prompt: "run", image: IMG }, r2v: { prompt: "dance", images: [IMG] },
   t27: { prompt: "a fox" }, i27: { prompt: "run", image: IMG }, size: { prompt: "a fox" }, img: { prompt: "run", image: IMG },
+  hw: { prompt: "a fox" },
 };
 
 test("every video model builds a request and a reservation that fits its usage profile", () => {
@@ -600,7 +603,8 @@ test("every video model builds a request and a reservation that fits its usage p
     const facts = extractUsage(ctx);
     checkFacts(model, facts);
     assert.equal(facts.resolution, "1080P", model + " reserves its default resolution");
-    assert.equal(facts.seconds, 5);
+    assert.equal(kind === "hw" ? facts.output_seconds : facts.seconds, 5);
+    if (kind === "hw") assert.equal(facts.input_video_seconds, 0, model + " reserves no input video");
     assert.equal(req.body.parameters.duration, 5, model + " sends the duration");
     if (kind === "size") assert.equal(req.body.parameters.size, "1920*1080", model + " sends the pixel size");
     else assert.equal(req.body.parameters.resolution, "1080P", model + " sends the resolution");
@@ -804,10 +808,12 @@ test("a pay-as-you-go model list keeps the image models this plugin serves", () 
   assert.deepEqual(out.body.data.map((m) => m.id), listed);
   for (const model of Object.keys(IMAGE_MODELS).concat(Object.keys(VIDEO_MODELS))) assert.ok(servedModel(model), model);
   // On a pay-as-you-go host the unlisted video and Wan 2.6 / 2.5 image models are added.
-  const task = Object.keys(IMAGE_MODELS).concat(Object.keys(VIDEO_MODELS));
+  const task = Object.keys(IMAGE_MODELS).concat(Object.keys(VIDEO_MODELS)).filter((m) => !(VIDEO_MODELS[m] || {}).region);
   const payg = convertResponse({ path: "/v1/models", state: null, baseUrl: PAYG }, { status: 200, body }).body.data.map((m) => m.id);
   assert.deepEqual(payg.slice(0, listed.length), listed);
   assert.deepEqual(payg.slice().sort(), Array.from(new Set(listed.concat(task))).sort());
+  assert.ok(!payg.includes("happywan-prime-us"), "region-only models are left out on the DashScope hosts");
+  assert.ok(payg.includes("happywan") && payg.includes("happywan-prime"));
   const other = convertResponse({ path: "/v1/models", state: null, baseUrl: "https://ws1.cn-beijing.maas.aliyuncs.com/" }, { status: 200, body }).body.data;
   assert.deepEqual(other.map((m) => m.id), listed, "other hosts list only what Bailian returns");
   const first = convertResponse({ path: "/v1/models", state: null, baseUrl: PAYG }, { status: 200, body: JSON.stringify({ data: [{ id: "qwen3.8-max" }], has_more: true, last_id: "a" }) });
@@ -1085,4 +1091,207 @@ test("relay hooks leave their arguments untouched", () => {
   parseSubmitResponse(ctx, deepFreeze({ statusCode: 200, headers: {}, body: { data: [{ url: "https://cdn/x.png" }] } }));
   convertRequest(relayCtx("/v1/audio/speech"), deepFreeze({ model: "m", stream: false, body: { model: "c", input: "x" } }));
   convertResponse(relayCtx("/v1/models", { state: deepFreeze({ kind: "models", relay: true, ids: ["a"], pages: 1 }) }), deepFreeze({ status: 200, headers: {}, body: JSON.stringify({ data: [{ id: "b" }] }) }));
+});
+
+// --- HappyWan (1.5.0) ---------------------------------------------------------
+
+const HW_VIDEO = "https://x/in.mp4";
+const HW_AUDIO = "https://x/in.mp3";
+const hwNative = (body) => native.createVideo(deepFreeze({ body: { kind: "json", value: body }, requestHeaders: {} })).requestBody;
+
+test("happywan: text to video through /v1/videos, defaults sent, input and output seconds reserved", () => {
+  for (const model of ["happywan", "happywan-prime", "happywan-prime-us"]) {
+    const ctx = driver(videoDecode({ model, prompt: "a fox", seconds: "2", size: "854x480" }).requestBody);
+    const req = buildSubmitRequest(ctx);
+    assert.equal(req.url, BASE + "/api/v1/services/aigc/video-generation/video-synthesis");
+    assert.equal(header(req.headers, "x-dashscope-async"), "enable");
+    assert.deepEqual(req.body, { model, input: { prompt: "a fox" }, parameters: { duration: 2, resolution: "480P", ratio: "16:9" } });
+    assert.deepEqual(extractUsage(ctx), { output_seconds: 2, input_video_seconds: 0, resolution: "480P" });
+    checkFacts(model, extractUsage(ctx));
+    assert.equal(extractUsage(Object.assign({}, ctx, { usagePurpose: "billing_ratios" })), null);
+  }
+  const plain = driver(videoDecode({ model: "happywan", prompt: "a fox" }).requestBody);
+  assert.deepEqual(buildSubmitRequest(plain).body.parameters, { resolution: "1080P", ratio: "adaptive", duration: 5 });
+  const smart = driver(videoDecode({ model: "happywan", prompt: "a fox", seconds: -1, resolution: "720p", ratio: "21:9", audio: false, watermark: true, output_format: "mov", return_last_frame: true }).requestBody);
+  assert.deepEqual(buildSubmitRequest(smart).body.parameters, { duration: -1, resolution: "720P", ratio: "21:9", watermark: true, audio: false, return_last_frame: true, output_format: "mov" });
+  assert.deepEqual(extractUsage(smart), { output_seconds: 45, input_video_seconds: 0, resolution: "720P" }, "smart duration reserves 45 s");
+  const long = driver(videoDecode({ model: "happywan-prime", prompt: "x", seconds: "45" }).requestBody);
+  assert.equal(extractUsage(long).output_seconds, 45);
+});
+
+test("happywan: frames, references, edit and extend map to DashScope media", () => {
+  const i2v = driver(videoDecode({ model: "happywan", prompt: "run", input_reference: IMG, seconds: 3 }).requestBody);
+  assert.deepEqual(buildSubmitRequest(i2v).body.input, { prompt: "run", media: [{ type: "first_frame", url: IMG }] });
+  assert.equal(buildSubmitRequest(i2v).body.parameters.ratio, "adaptive");
+  const fl = driver(videoDecode({ model: "happywan", prompt: "run", images: [IMG, "https://x/last.png"] }).requestBody);
+  assert.deepEqual(buildSubmitRequest(fl).body.input.media, [{ type: "first_frame", url: IMG }, { type: "last_frame", url: "https://x/last.png" }]);
+  const last = driver({ model: "happywan", input: { media: [{ type: "last_frame", url: IMG }] }, parameters: {} });
+  assert.deepEqual(buildSubmitRequest(last).body.input, { media: [{ type: "last_frame", url: IMG }] }, "a last frame alone works without a prompt");
+  const mix = driver(hwNative({ model: "happywan-prime", input: { prompt: "video 1 holds image 1", media: [{ type: "reference_image", url: IMG }, { type: "reference_video", url: HW_VIDEO }, { type: "reference_audio", url: HW_AUDIO }] }, parameters: { reference_task_type: "reference", resolution: "720P", duration: 5 } }));
+  assert.equal(buildSubmitRequest(mix).body.input.media.length, 3);
+  assert.equal(buildSubmitRequest(mix).body.native, undefined, "the route marker never reaches Bailian");
+  assert.deepEqual(extractUsage(mix), { output_seconds: 5, input_video_seconds: 45, resolution: "720P" }, "reference videos reserve the 45 s input maximum");
+  const refs = driver(videoDecode({ model: "happywan", prompt: "x", media: Array.from({ length: 50 }, (_, i) => ({ type: "reference_image", url: IMG + "?" + i })) }).requestBody);
+  assert.equal(buildSubmitRequest(refs).body.input.media.length, 50);
+  assert.deepEqual(extractUsage(refs).input_video_seconds, 0);
+  const edit = driver(hwNative({ model: "happywan", input: { prompt: "clay style", media: [{ type: "reference_video", url: HW_VIDEO }, { type: "reference_image", url: IMG }] }, parameters: { reference_task_type: "edit", resolution: "720P" } }));
+  assert.deepEqual(buildSubmitRequest(edit).body.parameters, { reference_task_type: "edit", resolution: "720P", ratio: "adaptive", duration: -1 }, "edit defaults to duration -1");
+  assert.deepEqual(extractUsage(edit), { output_seconds: 45, input_video_seconds: 45, resolution: "720P" });
+  const extend = driver(videoDecode({ model: "happywan", prompt: "extend video 1", size: "854x480", seconds: 2, reference_task_type: "extend", media: [{ type: "reference_video", url: HW_VIDEO }] }).requestBody);
+  assert.deepEqual(buildSubmitRequest(extend).body.parameters, { duration: 2, resolution: "480P", reference_task_type: "extend", ratio: "adaptive" }, "extend keeps ratio adaptive over a size's ratio");
+  assert.deepEqual(extractUsage(extend), { output_seconds: 2, input_video_seconds: 45, resolution: "480P" });
+});
+
+test("happywan: invalid combinations are refused before anything is sent", () => {
+  const bad = (body, re) => {
+    assert.throws(() => buildSubmitRequest(driver(body)), re);
+    assert.throws(() => extractUsage(driver(body)), re);
+  };
+  const m = (type, url) => ({ type, url: url || (type.indexOf("video") >= 0 ? HW_VIDEO : type.indexOf("audio") >= 0 ? HW_AUDIO : IMG) });
+  bad({ model: "happywan", input: { media: [m("first_frame"), m("reference_image")] } }, /not both/);
+  bad({ model: "happywan", input: { prompt: "x", media: [m("last_frame"), m("reference_video")] } }, /not both/);
+  bad({ model: "happywan", input: {} }, /requires a prompt or input.media/);
+  bad({ model: "happywan", input: { prompt: "x" }, parameters: { reference_task_type: "reference" } }, /needs reference media/);
+  bad({ model: "happywan", input: { prompt: "x", media: [m("first_frame")] }, parameters: { reference_task_type: "edit" } }, /needs reference media/);
+  bad({ model: "happywan", input: { prompt: "x", media: [m("reference_image")] }, parameters: { reference_task_type: "edit" } }, /requires a reference_video/);
+  bad({ model: "happywan", input: { prompt: "x", media: [m("reference_audio")] }, parameters: { reference_task_type: "extend" } }, /requires a reference_video/);
+  bad({ model: "happywan", input: { prompt: "x", media: [m("reference_video"), m("reference_image")] }, parameters: { reference_task_type: "extend" } }, /reference_video media only/);
+  bad({ model: "happywan", input: { prompt: "x", media: [m("reference_video")] }, parameters: { reference_task_type: "edit", ratio: "16:9" } }, /requires ratio adaptive/);
+  bad({ model: "happywan", input: { prompt: "x", media: [m("reference_video")] }, parameters: { reference_task_type: "extend", ratio: "9:16" } }, /requires ratio adaptive/);
+  bad({ model: "happywan", input: { prompt: "x", media: [m("reference_video")] }, parameters: { reference_task_type: "edit", duration: 5 } }, /edit requires duration -1/);
+  bad({ model: "happywan", input: { prompt: "x" }, parameters: { reference_task_type: "remix" } }, /reference_task_type must be one of/);
+  bad({ model: "happywan", input: { prompt: "x" }, parameters: { duration: 1 } }, /-1 or an integer between 2 and 45/);
+  bad({ model: "happywan", input: { prompt: "x" }, parameters: { duration: 46 } }, /between 2 and 45/);
+  bad({ model: "happywan", input: { prompt: "x" }, parameters: { duration: 2.5 } }, /between 2 and 45/);
+  bad({ model: "happywan", input: { prompt: "x" }, parameters: { resolution: "4K" } }, /resolution must be one of/);
+  bad({ model: "happywan", input: { prompt: "x" }, parameters: { ratio: "4:5" } }, /ratio must be one of/);
+  bad({ model: "happywan", input: { prompt: "x" }, parameters: { output_format: "webm" } }, /mp4 or mov/);
+  bad({ model: "happywan", input: { prompt: "x" }, parameters: { return_last_frame: "yes" } }, /must be a boolean/);
+  bad({ model: "happywan", input: { prompt: "x" }, parameters: { seed: 1 } }, /parameters.seed is not supported/);
+  bad({ model: "happywan", input: { prompt: "x", negative_prompt: "y" } }, /input.negative_prompt is not supported/);
+  bad({ model: "happywan", input: { prompt: ["x"] } }, /prompt must be a string/);
+  bad({ model: "happywan", input: { prompt: "x", media: [m("first_frame"), m("first_frame", IMG + "?2")] } }, /too many input.media entries of type first_frame/);
+  bad({ model: "happywan", input: { prompt: "x", media: Array.from({ length: 11 }, (_, i) => m("reference_video", HW_VIDEO + "?" + i)) } }, /too many input.media entries of type reference_video/);
+  bad({ model: "happywan", input: { prompt: "x", media: Array.from({ length: 51 }, (_, i) => m("reference_image", IMG + "?" + i)) } }, /too many input.media entries of type reference_image/);
+  bad({ model: "happywan", input: { prompt: "x", media: [m("driving_audio", HW_AUDIO)] } }, /unsupported input.media type/);
+  bad({ model: "happywan", input: { prompt: "x", media: [{ type: "reference_video", url: "file-1" }] } }, /url must be/);
+  bad({ model: "happywan", input: { prompt: "x", media: [m("reference_video")] }, parameters: { reference_task_type: "extend", duration: -1 }, images: [IMG] }, /send either images or input.media/);
+  assert.throws(() => buildSubmitRequest(driver(videoDecode({ model: "happywan", prompt: "x", images: [IMG, IMG + "?2", IMG + "?3"] }).requestBody)), /too many input.media entries of type last_frame/);
+});
+
+test("happywan: settlement on the exact input and output seconds Bailian reports", () => {
+  const q = (model) => deepFreeze({ model, upstreamModel: model, config: {} });
+  const done = { output: { task_status: "SUCCEEDED", video_url: "https://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/v.mp4" }, usage: { video_count: 1, duration: 4.04, input_video_duration: 2.04, output_video_duration: 2.0, fps: 24, SR: 480, ratio: "16:9" } };
+  assert.deepEqual(extractUsageOnComplete(q("happywan"), { status: "SUCCESS" }, done), { output_seconds: 2, input_video_seconds: 2.04, resolution: "480P" });
+  const edit = { output: {}, usage: { input_video_duration: 5.2, output_video_duration: 5.04, SR: 720 } };
+  assert.deepEqual(extractUsageOnComplete(q("happywan-prime"), {}, edit), { output_seconds: 5.04, input_video_seconds: 5.2, resolution: "720P" });
+  assert.deepEqual(extractUsageOnComplete(q("happywan-prime-us"), {}, { output: {}, usage: { output_video_duration: 7.5, SR: 1080 } }), { output_seconds: 7.5, resolution: "1080P" }, "a missing input duration keeps the reservation");
+  assert.equal(extractUsageOnComplete(q("happywan"), {}, { output: {} }), null);
+  assert.deepEqual(extractUsageOnComplete(q("happywan"), {}, { output: {}, usage: { input_video_duration: 0, output_video_duration: 99, SR: 480 } }), { output_seconds: 45, input_video_seconds: 0, resolution: "480P" }, "capped at the 45 s maximum");
+  // A mapped alias settles on the upstream model's profile.
+  assert.deepEqual(extractUsageOnComplete(deepFreeze({ model: "my-video", upstreamModel: "happywan" }), {}, done), { output_seconds: 2, input_video_seconds: 2.04, resolution: "480P" });
+});
+
+test("happywan: the last frame is a gateway artifact and Bailian links never reach clients", () => {
+  const data = { request_id: "r", output: { task_id: "dash-1", task_status: "SUCCEEDED", video_url: "https://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/v.mov", last_frame_url: "https://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/f.jpg", output_format: "mov" }, usage: { output_video_duration: 2, input_video_duration: 0, SR: 480 } };
+  assert.deepEqual(listArtifacts({ status: "SUCCESS", data }), [{ key: "video", type: "video", mimeType: "video/quicktime" }, { key: "last_frame", type: "image", mimeType: "image/jpeg" }]);
+  const content = buildContentRequest(deepFreeze({ artifactKey: "last_frame", baseUrl: BASE, apiKey: "k", data, clientRequest: { method: "GET" } }));
+  assert.deepEqual(content, { url: data.output.last_frame_url, method: "GET", credentialless: true });
+  assert.throws(() => buildContentRequest(deepFreeze({ artifactKey: "poster", baseUrl: BASE, apiKey: "k", data, clientRequest: { method: "GET" } })), /artifact_not_found/);
+  const artifacts = { video: { key: "video", type: "video", url: "https://gw.example/v?sig=1" }, last_frame: { key: "last_frame", type: "image", url: "https://gw.example/f?sig=1" } };
+  const shown = native.taskStatus(deepFreeze({ artifacts }), deepFreeze({ task_id: "task_public", status: "SUCCESS", data }));
+  assert.equal(shown.output.task_id, "task_public");
+  assert.equal(shown.request_id, "task_public", "Bailian's request id is replaced");
+  assert.equal(shown.output.video_url, "https://gw.example/v?sig=1");
+  assert.equal(shown.output.last_frame_url, "https://gw.example/f?sig=1");
+  assert.deepEqual(shown.usage, data.usage, "usage stays for a gateway in front");
+  const bare = native.taskStatus(deepFreeze({ artifacts: {} }), deepFreeze({ task_id: "task_public", status: "SUCCESS", data }));
+  assert.equal(bare.output.last_frame_url, undefined, "no gateway link: the Bailian frame link is dropped");
+  assert.ok(!JSON.stringify(shown).includes("dash-1"));
+  const rendered = protocols.openai_video.render({}, { data });
+  assert.ok(!JSON.stringify(rendered).includes("aliyuncs"));
+  // Older replies without the new fields keep the single mp4 artifact.
+  assert.deepEqual(listArtifacts({ status: "SUCCESS", data: { output: { video_url: "https://oss.example/v.mp4" } } }), [{ key: "video", type: "video", mimeType: "video/mp4" }]);
+});
+
+test("happywan: workspace addresses work like the DashScope host", () => {
+  const ws = "https://ws-abc123.cn-beijing.maas.aliyuncs.com";
+  const ctx = driver(videoDecode({ model: "happywan", prompt: "a fox", seconds: 2 }).requestBody, { baseUrl: ws + "/" });
+  assert.equal(buildSubmitRequest(ctx).url, ws + "/api/v1/services/aigc/video-generation/video-synthesis");
+  assert.equal(buildQueryRequest(deepFreeze({ taskId: "t1", baseUrl: ws, apiKey: "k", config: {} })).url, ws + "/api/v1/tasks/t1");
+  assert.equal(checkKey({ baseUrl: ws, config: {} }, "sk-x"), undefined);
+  assert.equal(checkKey({ baseUrl: "https://ws1.us-east-1.maas.aliyuncs.com", config: {} }, "sk-x"), undefined);
+});
+
+test("happywan through another New API gateway keeps its facts", () => {
+  const req = buildSubmitRequest(driver(videoDecode({ model: "happywan", prompt: "a fox", seconds: 2, resolution: "480P" }).requestBody, viaGW()));
+  assert.equal(req.url, GW + "/" + PLUGIN_KEY + "/api/v1/services/aigc/video-generation/video-synthesis");
+  assert.equal(header(req.headers, "x-dashscope-async"), undefined);
+  const middle = { request_id: "", output: { task_id: "task_middle", task_status: "SUCCEEDED", video_url: GW + "/v1/videos/task_middle/content?sig=1", last_frame_url: GW + "/f?sig=1" }, usage: { input_video_duration: 0, output_video_duration: 2.04, SR: 480 } };
+  const gq = deepFreeze(Object.assign({ taskId: "task_middle", model: "happywan", upstreamModel: "happywan" }, viaGW()));
+  assert.equal(parseTaskResult(gq, middle).status, "SUCCESS");
+  assert.deepEqual(extractUsageOnComplete(gq, { status: "SUCCESS" }, middle), { output_seconds: 2.04, input_video_seconds: 0, resolution: "480P" });
+  const art = buildContentRequest(deepFreeze(Object.assign({ artifactKey: "last_frame", upstreamTaskId: "task_middle", data: middle, clientRequest: { method: "GET" } }, viaGW())));
+  assert.equal(art.url, GW + "/v1/tasks/task_middle/artifacts/last_frame/content");
+});
+
+test("happywan on a relay upstream: text to video at the relay's /v1/videos only", () => {
+  const ctx = relayDriver(videoDecode({ model: "happywan", prompt: "a fox", seconds: "2", size: "854x480" }).requestBody);
+  const req = buildSubmitRequest(ctx);
+  assert.equal(req.url, RELAY + "/v1/videos");
+  assert.equal(req.headers.Authorization, "Bearer relay-key");
+  assert.equal(header(req.headers, "x-dashscope-async"), undefined);
+  assert.deepEqual(req.body, { model: "happywan", prompt: "a fox", seconds: "2", size: "854x480" });
+  assert.deepEqual(extractUsage(ctx), { output_seconds: 2, input_video_seconds: 0, resolution: "480P" });
+  const adaptive = relayDriver(videoDecode({ model: "happywan-prime", prompt: "x", seconds: 3, resolution: "720P", audio: false }).requestBody);
+  assert.deepEqual(buildSubmitRequest(adaptive).body, { model: "happywan-prime", prompt: "x", seconds: "3", resolution: "720P", audio: false });
+  const alias = relayDriver(videoDecode({ model: "my-video", prompt: "x", seconds: 2 }, "my-video").requestBody, { model: "my-video", upstreamModel: "happywan" });
+  assert.equal(buildSubmitRequest(alias).body.model, "happywan", "the upstream model name goes as mapped");
+  const refuse = (body, re) => {
+    assert.throws(() => buildSubmitRequest(relayDriver(body)), re);
+    assert.throws(() => extractUsage(relayDriver(body)), re);
+  };
+  refuse(videoDecode({ model: "happywan", prompt: "x", input_reference: IMG, seconds: 2 }).requestBody, /text-to-video requests on \/v1\/videos only/);
+  refuse(videoDecode({ model: "happywan", prompt: "x", seconds: 2, media: [{ type: "reference_video", url: HW_VIDEO }] }).requestBody, /text-to-video requests on \/v1\/videos only/);
+  refuse(videoDecode({ model: "happywan", prompt: "x" , seconds: -1 }).requestBody, /smart duration/);
+  refuse(videoDecode({ model: "happywan", prompt: "x", seconds: 2, return_last_frame: true }).requestBody, /not available on an OpenAI-compatible relay/);
+  refuse(hwNative({ model: "happywan", input: { prompt: "x" }, parameters: { duration: 2 } }), /DashScope endpoints are not available/);
+  // Other video models stay refused as before.
+  refuse(videoDecode({ model: "wan3.0-video", prompt: "x", seconds: 2 }).requestBody, /video models are not available/);
+  // Polling, settlement and download go to the relay's OpenAI video routes.
+  const created = deepFreeze({ id: "video_relay_1", object: "video", status: "queued", model: "happywan", seconds: "2" });
+  assert.deepEqual(parseSubmitResponse(ctx, { statusCode: 200, headers: {}, body: created }), { taskId: "video_relay_1", taskData: created });
+  assert.throws(() => parseSubmitResponse(ctx, { statusCode: 200, body: { error: { message: "no such model" } } }), /no such model/);
+  assert.throws(() => parseSubmitResponse(ctx, { statusCode: 200, body: {} }), /no id/);
+  const q = deepFreeze({ taskId: "video_relay_1", baseUrl: RELAY, apiKey: "relay-key", config: relayCfg, model: "happywan", upstreamModel: "happywan" });
+  assert.deepEqual(buildQueryRequest(q), { url: RELAY + "/v1/videos/video_relay_1", method: "GET", headers: { Authorization: "Bearer relay-key" } });
+  assert.deepEqual(parseTaskResult(q, { id: "video_relay_1", object: "video", status: "in_progress" }), { status: "IN_PROGRESS" });
+  const done = deepFreeze({ id: "video_relay_1", object: "video", status: "completed", seconds: "2" });
+  assert.deepEqual(parseTaskResult(q, done), { status: "SUCCESS", progress: "100%" });
+  assert.deepEqual(parseTaskResult(q, { id: "v", object: "video", status: "failed", error: { message: "blocked" } }), { status: "FAILURE", reason: "blocked" });
+  assert.deepEqual(extractUsageOnComplete(q, { status: "SUCCESS" }, done), { output_seconds: 2, input_video_seconds: 0 });
+  assert.deepEqual(listArtifacts({ status: "SUCCESS", data: done }), [{ key: "video", type: "video", mimeType: "video/mp4" }]);
+  assert.deepEqual(buildContentRequest(deepFreeze({ artifactKey: "video", upstreamTaskId: "video_relay_1", baseUrl: RELAY + "/", apiKey: "relay-key", config: relayCfg, data: done, clientRequest: { method: "GET" } })), { url: RELAY + "/v1/videos/video_relay_1/content", method: "GET", headers: { Authorization: "Bearer relay-key" } });
+  assert.deepEqual(protocols.openai_video.render({}, { data: done }), { status: "completed", seconds: "2" });
+  const shown = native.taskStatus(deepFreeze({ artifacts: {} }), deepFreeze({ task_id: "task_public", status: "SUCCESS", data: done }));
+  assert.deepEqual(shown, { request_id: "task_public", output: { task_id: "task_public", task_status: "SUCCEEDED" } });
+});
+
+test("happywan hooks leave their arguments untouched", () => {
+  const bodies = [
+    videoDecode({ model: "happywan", prompt: "a fox", seconds: "2", size: "854x480" }).requestBody,
+    hwNative({ model: "happywan", input: { prompt: "x", media: [{ type: "reference_video", url: HW_VIDEO }] }, parameters: { reference_task_type: "edit" } }),
+  ];
+  for (const body of bodies) {
+    const ctx = driver(body);
+    const before = JSON.stringify(ctx);
+    buildSubmitRequest(ctx);
+    extractUsage(ctx);
+    assert.equal(JSON.stringify(ctx), before);
+  }
+  const relay = relayDriver(bodies[0]);
+  const before = JSON.stringify(relay);
+  buildSubmitRequest(relay);
+  extractUsage(relay);
+  assert.equal(JSON.stringify(relay), before);
 });

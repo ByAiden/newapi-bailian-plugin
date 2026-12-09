@@ -12,16 +12,16 @@ Serves Alibaba Cloud Bailian (Model Studio) text, image, video, speech and trans
 
 - Text: OpenAI chat completions, OpenAI Responses, Claude Messages and embeddings, passed through unchanged, streaming included.
 - Images: OpenAI images (generations and edits) and the DashScope image endpoints, for Qwen-Image 3.0, 2.1 and 2.0, Z-Image Turbo, and Wan 2.7, 2.6 and 2.5 image models.
-- Video: OpenAI videos and the DashScope video endpoints, for Wan 3.0 (and Prime), Wan 2.7, 2.6 and 2.5, and HappyHorse 1.1.
+- Video: OpenAI videos and the DashScope video endpoints, for HappyWan (and Prime), Wan 3.0 (and Prime), Wan 2.7, 2.6 and 2.5, and HappyHorse 1.1.
 - Speech: OpenAI speech for Qwen-Audio TTS, answered with the audio file.
 - Transcription: OpenAI transcriptions for Qwen-Audio ASR.
-- Upstream type: the Bailian API (default), or any OpenAI-compatible relay for text, embeddings, image generation, speech and transcription (see OpenAI-compatible relay).
+- Upstream type: the Bailian API (default), or any OpenAI-compatible relay for text, embeddings, image generation, HappyWan text to video, speech and transcription (see OpenAI-compatible relay).
 
 Requires new-api v1.0.0-rc.50 or later (provider plugins with usage profiles). The plugin key is `byaiden_bailian`.
 
 ## Channel setup
 
-1. Install the plugin, then add ONE channel of type Task Plugin and bind it to this plugin. Selecting the plugin fills the channel model list with the text, image, video, speech and transcription models below; embedding models (`text-embedding-v4`) are not pre-filled, because an ordinary OpenAI channel serves them the same way: add them with Fetch models or by name. After saving the key, Fetch models replaces it with the models your key can use: the models Bailian lists plus every image and video model of this plugin (Bailian's list leaves out video and the Wan 2.6 / 2.5 image models although the key can call them). Models without a route here, such as realtime speech, are left out.
+1. Install the plugin, then add ONE channel of type Task Plugin and bind it to this plugin. Selecting the plugin fills the channel model list with the text, image, video, speech and transcription models below; embedding models (`text-embedding-v4`) are not pre-filled, because an ordinary OpenAI channel serves them the same way: add them with Fetch models or by name. After saving the key, Fetch models replaces it with the models your key can use: the models Bailian lists plus every image and video model of this plugin except the US-only `happywan-prime-us` (Bailian's list leaves out video and the Wan 2.6 / 2.5 image models although the key can call them). Models without a route here, such as realtime speech, are left out.
 2. Base URL and key. Use the address of the site your key belongs to; a key sent to the other site fails with an authentication error.
 
 | Site | Base URL | Key |
@@ -29,7 +29,7 @@ Requires new-api v1.0.0-rc.50 or later (provider plugins with usage profiles). T
 | Beijing (default) | `https://dashscope.aliyuncs.com` | Bailian API key, `sk-...` |
 | Singapore (international) | `https://dashscope-intl.aliyuncs.com` | Bailian API key of the international site |
 
-   A workspace address such as `https://WORKSPACE_ID.cn-beijing.maas.aliyuncs.com` also works; Fetch models then lists only what Bailian returns, so add video models by hand.
+   A workspace address, `https://WORKSPACE_ID.REGION.maas.aliyuncs.com` (workspace ID from the Bailian console, region such as `cn-beijing` or `us-east-1`), also works with the same key: every path above is appended to it the same way. Fetch models then lists only what Bailian returns, so add the video models by hand. Bailian's HappyWan documentation names only workspace addresses; the default DashScope host also ran HappyWan tasks in our tests (see HappyWan). `happywan-prime-us` belongs to US (Virginia) workspaces: use a `us-east-1` workspace address with a key of that workspace, and add the model by hand (Fetch models on the DashScope hosts leaves it out).
 3. Models: see the tables below. For other text models (for example `qwen3-max` or `qwen-plus`), add the model name to the channel as it is, or publish your own name and map it in the channel model mapping (`{"my-model": "qwen-plus"}`). The text endpoints pass any model through. Image and video requests must use one of the image or video models below, or a name mapped to one.
 4. Default voice (channel setting): the Qwen-Audio voice used when a speech request names an OpenAI voice (`alloy`, `nova` and the others) or none. Default `longanhuan_v3.6`. See the Bailian voice list for the voices of each model.
 5. Upstream type (channel setting): `Bailian API` (default) for the DashScope hosts above, or `OpenAI-compatible relay` for a relay in front of Bailian (see OpenAI-compatible relay).
@@ -45,11 +45,12 @@ Set Upstream type to `OpenAI-compatible relay` when the channel should call a se
 | --- | --- | --- |
 | `POST /v1/chat/completions`, `/v1/responses`, `/v1/messages`, `/v1/embeddings`, streaming included | the same path under the Base URL, body and model name as on any channel | the usage the relay reports, as on an OpenAI channel |
 | `POST /v1/images/generations` with an image model of this plugin | `POST /v1/images/generations` with `prompt`, `n`, `size` (`1024x1024` form) and the model's extra fields | the task expressions of Billing, settled on the images delivered |
+| `POST /v1/videos` with a HappyWan model, text only | `POST /v1/videos` with `model`, `prompt`, `seconds` (2 to 45) and `size` (for example `854x480`; `resolution` instead when the ratio is `adaptive`), plus `audio` and `watermark` when sent; polled at `GET /v1/videos/{id}`, downloaded from `GET /v1/videos/{id}/content` | the HappyWan expressions of Billing on the requested resolution and the seconds the relay reports |
 | `POST /v1/audio/speech` | `POST /v1/audio/speech`, as sent | characters of `input`, as on Bailian |
 | `POST /v1/audio/transcriptions` | `POST /v1/audio/transcriptions`, the same form | the audio seconds the relay reports (`json` with duration usage, or `verbose_json`) as tokens, as on Bailian; other replies pass through as sent |
 | Fetch models | `GET /v1/models` | free; the list is the relay's own, unfiltered |
 
-Not available on a relay, with an error before anything is sent or billed: video models (`/v1/videos` and the DashScope video routes), image edits and requests with input images, and the DashScope-native endpoints (`/api/v1/...`). The Default voice setting applies to the Bailian API only: on a relay the `voice` goes as sent. The upstream model name is never rewritten; use the channel model mapping when the relay names a model differently. A New API (type 60) channel ignores this setting.
+Not available on a relay, with an error before anything is sent or billed: video models other than HappyWan, HappyWan with input images or `media`, smart duration (`seconds: -1`), `return_last_frame` or `output_format`, image edits and requests with input images, and the DashScope-native endpoints (`/api/v1/...`). The Default voice setting applies to the Bailian API only: on a relay the `voice` goes as sent. The upstream model name is never rewritten; use the channel model mapping when the relay names a model differently. A New API (type 60) channel ignores this setting.
 
 ## Models and endpoints
 
@@ -58,7 +59,7 @@ Not available on a relay, with an error before anything is sent or billed: video
 | Text | `qwen4-max`, `qwen4-max-preview`, `qwen3.8-max`, `qwen3.8-flash`, `qwen3.7-max`, `qwen3.7-plus`, `qwen3.6-plus`, `qwen3.6-flash`, `deepseek-v4.1-flash`, `deepseek-v4.1-flash-1017`, `deepseek-v4-pro`, `deepseek-v4-pro-0813`, `deepseek-v4-flash-0731`, `glm-5.3`, `glm-5.2`, `glm-5.1`, `glm-5`, `kimi-k2.7-code`, `kimi-k2.6`, `kimi-k2.5`, and any other text model added to the channel by name |
 | Embeddings | `text-embedding-v4` (not pre-filled; Fetch models lists it), or any other embedding model added by name |
 | Images | `qwen-image-3.0-pro`, `qwen-image-3.0`, `qwen-image-2.1-pro`, `qwen-image-2.0-pro`, `qwen-image-2.0-pro-2026-06-22`, `qwen-image-2.0-pro-2026-04-22`, `qwen-image-2.0-pro-2026-03-03`, `qwen-image-2.0`, `qwen-image-2.0-2026-03-03`, `z-image-turbo`, `wan2.7-image-pro`, `wan2.7-image`, `wan2.6-image`, `wan2.6-t2i`, `wan2.5-t2i-preview`, `wan2.5-i2i-preview` |
-| Video | `wan3.0-video`, `wan3.0-video-prime`, `happyhorse-1.1-t2v`, `happyhorse-1.1-i2v`, `happyhorse-1.1-r2v`, `wan2.7-t2v`, `wan2.7-t2v-2026-06-12`, `wan2.7-t2v-2026-04-25`, `wan2.7-i2v`, `wan2.7-i2v-2026-04-25`, `wan2.6-t2v`, `wan2.6-i2v`, `wan2.6-i2v-flash`, `wan2.5-t2v-preview`, `wan2.5-i2v-preview` |
+| Video | `happywan`, `happywan-prime`, `happywan-prime-us` (US Virginia workspaces), `wan3.0-video`, `wan3.0-video-prime`, `happyhorse-1.1-t2v`, `happyhorse-1.1-i2v`, `happyhorse-1.1-r2v`, `wan2.7-t2v`, `wan2.7-t2v-2026-06-12`, `wan2.7-t2v-2026-04-25`, `wan2.7-i2v`, `wan2.7-i2v-2026-04-25`, `wan2.6-t2v`, `wan2.6-i2v`, `wan2.6-i2v-flash`, `wan2.5-t2v-preview`, `wan2.5-i2v-preview` |
 | Speech | `qwen-audio-3.0-tts-plus` |
 | Transcription | `qwen-audio-3.0-asr-flash` |
 
@@ -102,10 +103,11 @@ OpenAI fields: `prompt`, `n`, `size` (`1024x1024` or `1024*1024`, or a preset wh
 
 ### Video
 
-OpenAI fields: `prompt`, `seconds`, `size` (`832x480`, `1280x720`, `1920x1080` and their portrait, square, 4:3 and 3:4 forms) or `resolution` (`480P`, `720P`, `1080P`) with `ratio`, `input_reference` / `image` / `images` (URLs, data URLs or multipart uploads), `audio_url`, `negative_prompt`, `watermark`, `seed`, `prompt_extend`, `audio`, `shot_type`, `media`. `metadata.input` and `metadata.parameters` take the DashScope objects. Fields a model does not take are rejected.
+OpenAI fields: `prompt`, `seconds`, `size` (`832x480`, `1280x720`, `1920x1080` and their portrait, square, 4:3 and 3:4 forms) or `resolution` (`480P`, `720P`, `1080P`) with `ratio`, `input_reference` / `image` / `images` (URLs, data URLs or multipart uploads), `audio_url`, `negative_prompt`, `watermark`, `seed`, `prompt_extend`, `audio`, `shot_type`, `media`, and for HappyWan `reference_task_type`, `return_last_frame`, `output_format`. `metadata.input` and `metadata.parameters` take the DashScope objects. Fields a model does not take are rejected.
 
 | Models | Input | Resolutions | Seconds | Aspect ratio | Extra fields |
 | --- | --- | --- | --- | --- | --- |
+| `happywan`, `happywan-prime`, `happywan-prime-us` | prompt (up to 25,000 characters) and/or `media`; images become first and last frame | 480P, 720P, 1080P | 2 to 45, or -1 (the model picks) | `adaptive` (default), `21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16` | `reference_task_type`, `audio`, `return_last_frame`, `output_format`, `watermark` |
 | `wan3.0-video`, `wan3.0-video-prime` | prompt; images become first and last frame; `media` for references | 480P, 720P, 1080P | 2 to 30, or -1 (the model picks) | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `adaptive` (default) | `prompt_extend`, `audio`, `shot_type`, `negative_prompt` |
 | `happyhorse-1.1-t2v`, `happyhorse-1.1-r2v` | prompt; r2v: 1 to 9 reference images | 480P, 720P, 1080P | 3 to 15 | nine ratios, `16:9` default | none |
 | `happyhorse-1.1-i2v` | one first-frame image | 480P, 720P, 1080P | 3 to 15 | from the image | none |
@@ -119,6 +121,28 @@ OpenAI fields: `prompt`, `seconds`, `size` (`832x480`, `1280x720`, `1920x1080` a
 - Defaults that change the price are sent explicitly: 1080P, 5 seconds, and `audio: true` on `wan2.6-i2v-flash`. The aspect ratio of an OpenAI `size` is used only by models that take a ratio.
 - Downloads go through `GET /v1/videos/{id}/content`; the plugin asks Bailian for a fresh signed link each time.
 
+### HappyWan
+
+HappyWan does text to video, first and/or last frame to video, reference to video (images, videos and audio referred to as image 1, video 1, audio 1 in the prompt), video editing and video extension. `media` entries are `{"type": ..., "url": ...}` with URLs, data URLs (images and audio) or `oss://` uploads:
+
+| `media` type | Count |
+| --- | --- |
+| `first_frame`, `last_frame` | 1 each; not with any `reference_*` |
+| `reference_image` | up to 50 |
+| `reference_video` | up to 10, 2 to 45 seconds each, 45 seconds in total |
+| `reference_audio` | up to 10, 2 to 45 seconds each, 45 seconds in total |
+
+| `reference_task_type` | Needs | Rules |
+| --- | --- | --- |
+| `auto` (default) | anything | the only type for text and first / last frame requests |
+| `reference` | reference media | none |
+| `edit` | a `reference_video` (images and audio may join) | `ratio` `adaptive`; `seconds` -1 (sent by default for edits) |
+| `extend` | `reference_video` only | `ratio` `adaptive` (sent by default); `seconds` is the length of the extension, or of the whole clip when extending both ways |
+
+- Requests breaking these rules are refused before anything is sent or billed. Defaults sent: 1080P, ratio `adaptive`, 5 seconds (-1 for edits). Bailian's defaults for the rest: `audio` true (same price), `watermark` false, `output_format` `mp4`.
+- `return_last_frame: true` adds a JPEG of the last frame: on the DashScope query route `output.last_frame_url` is the gateway's download link (artifact `last_frame`), never Bailian's own.
+- `size` picks resolution and ratio (`854x480`, `1280x720`, `1920x1080`, `1440x1440` and the other sizes of Bailian's table); for edits and extensions only the resolution of a `size` is used.
+
 ### Speech and transcription
 
 Speech: `input`, `voice`, `response_format` (`mp3` default, `wav`, `pcm`, `opus`), `speed` (0.5 to 2.0), `instructions`, and in `metadata` the Qwen-Audio options `sample_rate` (24000 by default), `volume`, `pitch`, `bit_rate`, `seed`, `language_hints`, `enable_ssml`, `hot_fix`, `enable_aigc_tag`, `aigc_propagator`, `aigc_propagate_id`. The plugin asks Bailian for its audio stream and returns the audio bytes; `stream_format: "sse"` returns OpenAI `speech.audio.delta` events instead.
@@ -131,7 +155,7 @@ The expressions below use the Bailian pay-as-you-go list prices for mainland Chi
 
 Text and embeddings: price the models as on any OpenAI-compatible channel (model ratio and completion ratio, or an expression on `p` and `c`). new-api bills the tokens Bailian reports, including streams.
 
-Images and video are billed as tasks from these usage facts: `image_count` (images delivered); for Qwen-Image 3.0 also `output_image_type` (`qima_output_1k` or `qima_output_2k`) and `input_image_count`; for Z-Image `prompt_extend`; for video `seconds` and `resolution`, and `audio` for `wan2.6-i2v-flash`. The submission reserves the requested amount and settles on the usage Bailian reports (Wan 3.0 bills input video seconds plus output seconds). Use the expression billing mode:
+Images and video are billed as tasks from these usage facts: `image_count` (images delivered); for Qwen-Image 3.0 also `output_image_type` (`qima_output_1k` or `qima_output_2k`) and `input_image_count`; for Z-Image `prompt_extend`; for video `seconds` and `resolution`, and `audio` for `wan2.6-i2v-flash`; for HappyWan `output_seconds`, `input_video_seconds` and `resolution` (see HappyWan billing). The submission reserves the requested amount and settles on the usage Bailian reports (Wan 3.0 bills input video seconds plus output seconds). Use the expression billing mode:
 
 | Model | Expression (CNY list price numbers) |
 | --- | --- |
@@ -141,6 +165,8 @@ Images and video are billed as tasks from these usage facts: `image_count` (imag
 | `qwen-image-3.0-pro` | `tier("base", (u("image_count") * (u("output_image_type") == "qima_output_2k" ? 0.5 : 0.25) + u("input_image_count") * 0.02))` |
 | `qwen-image-3.0` | `tier("base", (u("image_count") * 0.18 + u("input_image_count") * 0.02))` |
 | `z-image-turbo` | `tier("base", u("image_count") * (u("prompt_extend") == true ? 0.2 : 0.1))` |
+| `happywan` | `u("resolution") == "1080P" ? tier("1080P", u("output_seconds") * 1.2 + u("input_video_seconds") * 1.2) : u("resolution") == "720P" ? tier("720P", u("output_seconds") * 0.6 + u("input_video_seconds") * 0.6) : tier("480P", u("output_seconds") * 0.3 + u("input_video_seconds") * 0.3)` |
+| `happywan-prime` | `u("resolution") == "1080P" ? tier("1080P", u("output_seconds") * 1.8 + u("input_video_seconds") * 1.08) : u("resolution") == "720P" ? tier("720P", u("output_seconds") * 0.9 + u("input_video_seconds") * 0.54) : tier("480P", u("output_seconds") * 0.45 + u("input_video_seconds") * 0.27)` |
 | `wan3.0-video` | `tier("base", u("seconds") * (u("resolution") == "1080P" ? 1.2 : u("resolution") == "720P" ? 0.6 : 0.3))` |
 | `wan3.0-video-prime` | `tier("base", u("seconds") * (u("resolution") == "1080P" ? 1.8 : u("resolution") == "720P" ? 0.9 : 0.45))` |
 | `happyhorse-1.1-t2v`, `happyhorse-1.1-i2v`, `happyhorse-1.1-r2v` | `tier("base", u("seconds") * (u("resolution") == "1080P" ? 1.2 : u("resolution") == "720P" ? 0.9 : 0.45))` |
@@ -149,6 +175,25 @@ Images and video are billed as tasks from these usage facts: `image_count` (imag
 | `wan2.5-t2v-preview`, `wan2.5-i2v-preview` | `tier("base", u("seconds") * (u("resolution") == "1080P" ? 1 : u("resolution") == "720P" ? 0.6 : 0.3))` |
 
 `wan3.0-video` is listed at its regular price; Bailian may run time-limited discounts. Each expression above shows as a price table on the model page (per resolution, per output tier, or per `prompt_extend` / `audio` value).
+
+### HappyWan billing
+
+Bailian bills HappyWan per second: the input video seconds (reference videos, the video being edited or extended) times the input price plus the output video seconds times the output price, both prices chosen by the OUTPUT resolution. Failed tasks are free. The plugin reports `output_seconds` and `input_video_seconds` (Bailian's exact `usage.output_video_duration` and `usage.input_video_duration`, fractions included) and `resolution`.
+
+| Model | 480P output / input | 720P output / input | 1080P output / input |
+| --- | --- | --- | --- |
+| `happywan` | CNY 0.3 / 0.3 per second | CNY 0.6 / 0.6 | CNY 1.2 / 1.2 |
+| `happywan-prime` | CNY 0.45 / 0.27 | CNY 0.9 / 0.54 | CNY 1.8 / 1.08 |
+| `happywan-prime-us` (US Virginia, USD) | USD 0.068 / 0.0408 | USD 0.14 / 0.084 | USD 0.28 / 0.168 |
+
+`happywan-prime-us` is priced by Bailian in US dollars. Its expression below uses those USD numbers as they are: on a site that sells 1 USD of quota for 1 CNY, multiply each number by your CNY-per-USD rate (for example 7.2) to charge the same as the CNY-priced models; on a real-USD site use it unchanged.
+
+| Model | Expression |
+| --- | --- |
+| `happywan-prime-us` | `u("resolution") == "1080P" ? tier("1080P", u("output_seconds") * 0.28 + u("input_video_seconds") * 0.168) : u("resolution") == "720P" ? tier("720P", u("output_seconds") * 0.14 + u("input_video_seconds") * 0.084) : tier("480P", u("output_seconds") * 0.068 + u("input_video_seconds") * 0.0408)` |
+
+The submission reserves the requested seconds; smart duration (`seconds: -1`, and every edit) reserves 45 output seconds, and any `reference_video` reserves 45 input seconds (the most Bailian accepts). Both settle to Bailian's reported seconds when the task finishes, and the difference is refunded. Each HappyWan expression shows as a three-row price table (one row per resolution, output and input video unit prices).
+
 
 Speech and transcription are billed by new-api as ordinary requests, so their expressions give the price per million units of `p`, again as CNY numbers:
 
@@ -179,6 +224,15 @@ curl https://your-gateway.example/v1/videos \
 
 Poll `GET /v1/videos/TASK_ID` until `status` is `completed`, then download `GET /v1/videos/TASK_ID/content`.
 
+HappyWan, extending a video by 3 seconds at 720P (DashScope body as `metadata`, or the same body on `POST /api/v1/services/aigc/video-generation/video-synthesis`):
+
+```bash
+curl https://your-gateway.example/v1/videos \
+  -H "Authorization: Bearer ***" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "happywan", "prompt": "Extend video 1: the baker carries the bread to the oven", "seconds": "3", "resolution": "720P", "reference_task_type": "extend", "media": [{"type": "reference_video", "url": "https://example.com/clip.mp4"}]}'
+```
+
 ```bash
 curl https://your-gateway.example/v1/audio/speech \
   -H "Authorization: Bearer ***" \
@@ -194,14 +248,14 @@ When one gateway (outer) forwards to another one (middle) that holds the Bailian
 - Middle gateway: the Task Plugin channel from Channel setup, with its own task prices.
 - Outer gateway: a **New API** channel (type 60) with the middle gateway's address as Base URL, one of its tokens as key, and this plugin picked under upstream task plugins. Add the image and video models to the channel.
 
-The outer plugin then sends image and video tasks to the middle gateway's Bailian routes under `/byaiden_bailian/...` with `Authorization: Bearer` and the token (no Bailian key), and polls `/byaiden_bailian/api/v1/tasks/{id}` there. The middle gateway's replies keep Bailian's `usage`, so the outer gateway reserves and settles on the same facts (`image_count`, `output_image_type`, `input_image_count`, `prompt_extend`, `seconds`, `resolution`, `audio`): price the outer gateway with the expressions from Billing at your own margin, per resolution included. Text, embeddings, speech and transcription go through the New API channel as ordinary requests, unchanged.
+The outer plugin then sends image and video tasks to the middle gateway's Bailian routes under `/byaiden_bailian/...` with `Authorization: Bearer` and the token (no Bailian key), and polls `/byaiden_bailian/api/v1/tasks/{id}` there. The middle gateway's replies keep Bailian's `usage`, so the outer gateway reserves and settles on the same facts (`image_count`, `output_image_type`, `input_image_count`, `prompt_extend`, `seconds`, `resolution`, `audio`, `output_seconds`, `input_video_seconds`): price the outer gateway with the expressions from Billing at your own margin, per resolution included. Text, embeddings, speech and transcription go through the New API channel as ordinary requests, unchanged.
 
 Limits: video downloads use the middle gateway's signed link, so its server address (System Settings) must be reachable from the outer gateway; image links are Bailian's own. Both gateways need a new-api release that lists task plugins on New API channels.
 
 ## Limits
 
 - Not served: realtime voice (`qwen-audio-3.0-realtime-plus`, a WebSocket protocol of its own) and the decision model (`decision-model-preview`, a `/systemone` endpoint with no OpenAI equivalent). Use Bailian directly for them.
-- Not included: Qwen-Image 1.x (`qwen-image`, `qwen-image-plus`, `qwen-image-max`, `qwen-image-edit`, `qwen-image-edit-plus`, `qwen-image-edit-max` and their dated versions), which Bailian took offline on 2026-10-10 (they answer "Model not exist"; Bailian recommends `qwen-image-3.0`); the `-us` model variants, which the current Bailian documentation no longer lists (US Virginia workspaces use the plain model names); Wan 2.2 and older.
+- Not included: Qwen-Image 1.x (`qwen-image`, `qwen-image-plus`, `qwen-image-max`, `qwen-image-edit`, `qwen-image-edit-plus`, `qwen-image-edit-max` and their dated versions), which Bailian took offline on 2026-10-10 (they answer "Model not exist"; Bailian recommends `qwen-image-3.0`); the Wan `-us` model variants, which the current Bailian documentation no longer lists (US Virginia workspaces use the plain model names; `happywan-prime-us` is the exception and is included); Wan 2.2 and older.
 - Image generation is not idempotent: a client retry generates and bills again. The gateway waits up to `TASK_PLUGIN_PROTOCOL_TIMEOUT_SECONDS` (600 seconds by default) for an image.
 - Bailian result links expire after 24 hours and task ids after 24 hours; download results promptly.
 - Requests that Bailian rejects, and image or video tasks that fail, are not billed. Video tasks are billed when submitted and settled when they finish.
