@@ -162,17 +162,17 @@ Images and video are billed as tasks from these usage facts: `image_count` (imag
 | `wan2.7-image`, `qwen-image-2.0`, `qwen-image-2.0-2026-03-03`, `wan2.6-image`, `wan2.6-t2i`, `wan2.5-t2i-preview`, `wan2.5-i2i-preview` | `tier("base", u("image_count") * 0.2)` |
 | `qwen-image-2.1-pro` | `tier("base", u("image_count") * 0.25)` |
 | `wan2.7-image-pro`, `qwen-image-2.0-pro` and its dated versions | `tier("base", u("image_count") * 0.5)` |
-| `qwen-image-3.0-pro` | `tier("base", (u("image_count") * (u("output_image_type") == "qima_output_2k" ? 0.5 : 0.25) + u("input_image_count") * 0.02))` |
-| `qwen-image-3.0` | `tier("base", (u("image_count") * 0.18 + u("input_image_count") * 0.02))` |
-| `z-image-turbo` | `tier("base", u("image_count") * (u("prompt_extend") == true ? 0.2 : 0.1))` |
+| `qwen-image-3.0-pro` | `u("output_image_type") == "qima_output_2k" ? tier("2K", u("image_count") * 0.5 + u("input_image_count") * 0.02) : tier("1K", u("image_count") * 0.25 + u("input_image_count") * 0.02)` |
+| `qwen-image-3.0` | `tier("base", u("image_count") * 0.18 + u("input_image_count") * 0.02)` |
+| `z-image-turbo` | `u("prompt_extend") == true ? tier("prompt_extend", u("image_count") * 0.2) : tier("base", u("image_count") * 0.1)` |
 | `happywan` | `u("resolution") == "1080P" ? tier("1080P", u("output_seconds") * 1.2 + u("input_video_seconds") * 1.2) : u("resolution") == "720P" ? tier("720P", u("output_seconds") * 0.6 + u("input_video_seconds") * 0.6) : tier("480P", u("output_seconds") * 0.3 + u("input_video_seconds") * 0.3)` |
 | `happywan-prime` | `u("resolution") == "1080P" ? tier("1080P", u("output_seconds") * 1.8 + u("input_video_seconds") * 1.08) : u("resolution") == "720P" ? tier("720P", u("output_seconds") * 0.9 + u("input_video_seconds") * 0.54) : tier("480P", u("output_seconds") * 0.45 + u("input_video_seconds") * 0.27)` |
-| `wan3.0-video` | `tier("base", u("seconds") * (u("resolution") == "1080P" ? 1.2 : u("resolution") == "720P" ? 0.6 : 0.3))` |
-| `wan3.0-video-prime` | `tier("base", u("seconds") * (u("resolution") == "1080P" ? 1.8 : u("resolution") == "720P" ? 0.9 : 0.45))` |
-| `happyhorse-1.1-t2v`, `happyhorse-1.1-i2v`, `happyhorse-1.1-r2v` | `tier("base", u("seconds") * (u("resolution") == "1080P" ? 1.2 : u("resolution") == "720P" ? 0.9 : 0.45))` |
-| `wan2.7-t2v`, `wan2.7-i2v` and their dated versions, `wan2.6-t2v`, `wan2.6-i2v` | `tier("base", u("seconds") * (u("resolution") == "1080P" ? 1 : 0.6))` |
-| `wan2.6-i2v-flash` | `tier("base", u("seconds") * (u("audio") == true ? (u("resolution") == "1080P" ? 0.5 : 0.3) : (u("resolution") == "1080P" ? 0.25 : 0.15)))` |
-| `wan2.5-t2v-preview`, `wan2.5-i2v-preview` | `tier("base", u("seconds") * (u("resolution") == "1080P" ? 1 : u("resolution") == "720P" ? 0.6 : 0.3))` |
+| `wan3.0-video` | `u("resolution") == "1080P" ? tier("1080P", u("seconds") * 1.2) : u("resolution") == "720P" ? tier("720P", u("seconds") * 0.6) : tier("480P", u("seconds") * 0.3)` |
+| `wan3.0-video-prime` | `u("resolution") == "1080P" ? tier("1080P", u("seconds") * 1.8) : u("resolution") == "720P" ? tier("720P", u("seconds") * 0.9) : tier("480P", u("seconds") * 0.45)` |
+| `happyhorse-1.1-t2v`, `happyhorse-1.1-i2v`, `happyhorse-1.1-r2v` | `u("resolution") == "1080P" ? tier("1080P", u("seconds") * 1.2) : u("resolution") == "720P" ? tier("720P", u("seconds") * 0.9) : tier("480P", u("seconds") * 0.45)` |
+| `wan2.7-t2v`, `wan2.7-i2v` and their dated versions, `wan2.6-t2v`, `wan2.6-i2v` | `u("resolution") == "1080P" ? tier("1080P", u("seconds") * 1) : tier("720P", u("seconds") * 0.6)` |
+| `wan2.6-i2v-flash` | `u("audio") == true && u("resolution") == "1080P" ? tier("1080P audio", u("seconds") * 0.5) : u("audio") == true && u("resolution") == "720P" ? tier("720P audio", u("seconds") * 0.3) : u("audio") == false && u("resolution") == "1080P" ? tier("1080P silent", u("seconds") * 0.25) : tier("720P silent", u("seconds") * 0.15)` |
+| `wan2.5-t2v-preview`, `wan2.5-i2v-preview` | `u("resolution") == "1080P" ? tier("1080P", u("seconds") * 1) : u("resolution") == "720P" ? tier("720P", u("seconds") * 0.6) : tier("480P", u("seconds") * 0.3)` |
 
 `wan3.0-video` is listed at its regular price; Bailian may run time-limited discounts. Each expression above shows as a price table on the model page (per resolution, per output tier, or per `prompt_extend` / `audio` value).
 
