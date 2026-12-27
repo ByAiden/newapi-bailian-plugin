@@ -21,7 +21,7 @@ Requires new-api v1.0.0-rc.50 or later (provider plugins with usage profiles). T
 
 ## Channel setup
 
-1. Install the plugin, then add ONE channel of type Task Plugin and bind it to this plugin. Selecting the plugin fills the channel model list with the text, image, video, speech and transcription models below; embedding models (`text-embedding-v4`) are not pre-filled, because an ordinary OpenAI channel serves them the same way: add them with Fetch models or by name. After saving the key, Fetch models replaces it with the models your key can use: the models Bailian lists plus every image and video model of this plugin except the US-only `happywan-prime-us` (Bailian's list leaves out video and the Wan 2.6 / 2.5 image models although the key can call them). Models without a route here, such as realtime speech, are left out.
+1. Install the plugin, then add ONE channel of type Task Plugin and bind it to this plugin. Selecting the plugin fills the channel model list with the text, image, video, speech and transcription models below; embedding models (`text-embedding-v4`) are not pre-filled, because an ordinary OpenAI channel serves them the same way: add them with Fetch models or by name. After saving the key, Fetch models combines the upstream list with the audio entries described below and every image and video model of this plugin except the US-only `happywan-prime-us` (Bailian's list leaves out video and the Wan 2.6 / 2.5 image models although the key can call them). Models without a route here, such as realtime speech, are left out.
 2. Base URL and key. Use the address of the site your key belongs to; a key sent to the other site fails with an authentication error.
 
 | Site | Base URL | Key |
@@ -29,7 +29,7 @@ Requires new-api v1.0.0-rc.50 or later (provider plugins with usage profiles). T
 | Beijing (default) | `https://dashscope.aliyuncs.com` | Bailian API key, `sk-...` |
 | Singapore (international) | `https://dashscope-intl.aliyuncs.com` | Bailian API key of the international site |
 
-   A workspace address, `https://WORKSPACE_ID.REGION.maas.aliyuncs.com` (workspace ID from the Bailian console, region such as `cn-beijing` or `us-east-1`), also works with the same key: every path above is appended to it the same way. Fetch models then lists only what Bailian returns, so add the video models by hand. Bailian's HappyWan documentation names only workspace addresses; the default DashScope host also ran HappyWan tasks in our tests (see HappyWan). `happywan-prime-us` belongs to US (Virginia) workspaces: use a `us-east-1` workspace address with a key of that workspace, and add the model by hand (Fetch models on the DashScope hosts leaves it out).
+   A workspace address, `https://WORKSPACE_ID.REGION.maas.aliyuncs.com` (workspace ID from the Bailian console, region such as `cn-beijing` or `us-east-1`), also works with the same key: every path above is appended to it the same way. Fetch models then adds matching Qwen billing names to the upstream list, so add the video models by hand. Bailian's HappyWan documentation names only workspace addresses; the default DashScope host also ran HappyWan tasks in our tests (see HappyWan). `happywan-prime-us` belongs to US (Virginia) workspaces: use a `us-east-1` workspace address with a key of that workspace, and add the model by hand (Fetch models on the DashScope hosts leaves it out).
 3. Models: see the tables below. For other text models (for example `qwen3-max` or `qwen-plus`), add the model name to the channel as it is, or publish your own name and map it in the channel model mapping (`{"my-model": "qwen-plus"}`). The text endpoints pass any model through. Image and video requests must use one of the image or video models below, or a name mapped to one.
 4. Default voice (channel setting): the Qwen-Audio voice used when a speech request names an OpenAI voice (`alloy`, `nova` and the others) or none. Default `longanhuan_v3.6`. See the Bailian voice list for the voices of each model.
 5. Upstream type (channel setting): `Bailian API` (default) for the DashScope hosts above, or `OpenAI-compatible relay` for a relay in front of Bailian (see OpenAI-compatible relay).
@@ -60,8 +60,8 @@ Not available on a relay, with an error before anything is sent or billed: video
 | Embeddings | `text-embedding-v4` (not pre-filled; Fetch models lists it), or any other embedding model added by name |
 | Images | `qwen-image-3.0-pro`, `qwen-image-3.0`, `qwen-image-2.1-pro`, `qwen-image-2.0-pro`, `qwen-image-2.0-pro-2026-06-22`, `qwen-image-2.0-pro-2026-04-22`, `qwen-image-2.0-pro-2026-03-03`, `qwen-image-2.0`, `qwen-image-2.0-2026-03-03`, `z-image-turbo`, `wan2.7-image-pro`, `wan2.7-image`, `wan2.6-image`, `wan2.6-t2i`, `wan2.5-t2i-preview`, `wan2.5-i2i-preview` |
 | Video | `happywan`, `happywan-prime`, `happywan-prime-us` (US Virginia workspaces), `wan3.0-video`, `wan3.0-video-prime`, `happyhorse-1.1-t2v`, `happyhorse-1.1-i2v`, `happyhorse-1.1-r2v`, `wan2.7-t2v`, `wan2.7-t2v-2026-06-12`, `wan2.7-t2v-2026-04-25`, `wan2.7-i2v`, `wan2.7-i2v-2026-04-25`, `wan2.6-t2v`, `wan2.6-i2v`, `wan2.6-i2v-flash`, `wan2.5-t2v-preview`, `wan2.5-i2v-preview` |
-| Speech | `qwen-audio-3.0-tts-plus` |
-| Transcription | `qwen-audio-3.0-asr-flash` |
+| Speech | `qwen-audio-3.0-tts-plus`, `qwen-audio-3.0-tts-flash` |
+| Transcription | `qwen-audio-3.0-asr-flash`, `fun-asr`, `paraformer-v2` |
 
 | Endpoint | Models |
 | --- | --- |
@@ -200,9 +200,60 @@ Speech and transcription are billed by new-api as ordinary requests, so their ex
 | Model | Expression | Unit of `p` |
 | --- | --- | --- |
 | `qwen-audio-3.0-tts-plus` | `tier("base", p * 280)` | characters of `input` |
+| `qwen-audio-3.0-tts-flash` | `tier("base", p * 200)` | characters of `input` |
 | `qwen-audio-3.0-asr-flash` | `tier("base", p * 220)` | seconds of audio, rounded up |
 
-Bailian lists speech at CNY 1.4 per 10,000 characters and counts a Chinese character as two; new-api counts every character once, so `p * 280` covers Chinese text and `p * 140` matches text without Chinese characters. Transcription is CNY 0.00022 per second; the plugin reports the billed seconds as the request's tokens.
+The OpenAI routes keep host pricing per input code point. Plus and Flash use CNY 280 and 200 per million for Chinese text, or 140 and 100 for ASCII. Mixed text can cost more than the vendor bill. Speech consumes upstream SSE and normally returns audio bytes. Add `"stream":true,"stream_format":"sse"` to receive `speech.audio.delta` and `speech.audio.done`. A streaming host can read the final character count, so the Chinese estimate can double-count the character weighting. Use native speech for exact usage. Transcription uses CNY 220 per million seconds.
+
+### DashScope audio in Beijing
+
+Install the same version on both gateways. Use type 61 in Bailian mode on the middle gateway and bind the plugin to type 60 on the outer gateway. Set these model defaults on both. Route the three original OpenAI audio names via a separate outer type 1 channel. Both clients and DashScope use original IDs. The `-native` names select channels and prices only. Model fetch adds audio defaults on the Beijing DashScope host and derives billing names from listed Qwen IDs on workspace hosts. Listing does not prove access.
+
+| Billing name | Beijing CNY expression | Unit |
+| --- | --- | --- |
+| `qwen-audio-3.0-tts-plus-native` | `tier("base", u("characters") * 0.00014)` | character |
+| `qwen-audio-3.0-tts-flash-native` | `tier("base", u("characters") * 0.0001)` | character |
+| `qwen-audio-3.0-asr-flash-native` | `tier("base", u("seconds") * 0.00022)` | second |
+| `fun-asr` | `tier("base", u("seconds") * 0.00022)` | second |
+| `paraformer-v2` | `tier("base", u("seconds") * 0.00008)` | second |
+
+One `credit` represents one billed character or second because the host limits `count` to 128 and `second` to 3600 by default. Speech holds two characters per code point and settles on `usage.characters`. Short ASR accepts one public URL or audio Data URI, holds 300 seconds and settles on `usage.duration`. The model selects ASR on the shared image path. Use gateway Bearer authentication and JSON. Download the relative `output.audio.url` with the same account within the signed lifetime, normally 24 hours. The native routes do not relay SSE. Audio and transcript downloads require recognized paths on `dashscope-result-bj.oss-cn-beijing.aliyuncs.com`. Actual vendor result URLs have not been tested.
+
+For asynchronous transcription substitute `paraformer-v2` if needed. Submit one public recording on track zero, up to 2 GB and 12 hours. The hold is 43200 seconds. Replace TASK_ID with `output.task_id`. Read `output.results[0].transcripts[0].text` after success. Both gateways round the task's `usage.duration` up to whole seconds. `content_duration_in_milliseconds` describes speech content only. A 12-second task with 3720 ms of speech bills 12 seconds on each gateway. Missing or invalid task duration never falls back to a speech estimate. Failure releases the hold. Only recognized signed paths on the Beijing result host are accepted. Avoid callbacks and authentication header overrides. Other regions, changed paths or expired links may prevent downloads. Keep host SSRF protection enabled. Singapore rates differ and Paraformer-v2 lists only Beijing.
+
+The v1 host exposes the persisted snapshot to the presenter and keeps polling state private. Batch polling saves the verified task duration alongside the filtered transcript. Both gateways need the updated plugin. Polling mode applies to the whole plugin. With several pending tasks on a channel, the channel must support `GET /compatible-mode/v1/models` (Bailian) or `GET /v1/models` (gateway or relay). The host permits four additional reads per poll, including signed downloads. Larger groups can take extra rounds. A single transcript download is limited to 4 MiB.
+
+```http
+POST /v1/audio/speech
+
+{"model":"qwen-audio-3.0-tts-flash","input":"你好","voice":"longanhuan_v3.1","response_format":"mp3"}
+```
+
+```http
+POST /byaiden_bailian/api/v1/services/audio/tts/SpeechSynthesizer
+
+{"model":"qwen-audio-3.0-tts-flash","input":{"text":"你好","voice":"longanhuan_v3.1","format":"wav","sample_rate":24000}}
+```
+
+```http
+POST /byaiden_bailian/api/v1/services/aigc/multimodal-generation/generation
+
+{"model":"qwen-audio-3.0-asr-flash","input":{"messages":[{"role":"user","content":[{"type":"input_audio","input_audio":{"data":"https://media.example.org/sample.wav"}}]}]},"parameters":{"format":"wav","sample_rate":"16000"}}
+```
+
+```http
+POST /byaiden_bailian/api/v1/services/audio/asr/transcription
+
+{"model":"fun-asr","input":{"file_urls":["https://media.example.org/sample.wav"]},"parameters":{"channel_id":[0]}}
+```
+
+```http
+GET /byaiden_bailian/api/v1/tasks/TASK_ID
+```
+
+[TTS](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-http-api) · [Fun-ASR](https://help.aliyun.com/zh/model-studio/fun-asr-recorded-speech-recognition-http-api) · [Paraformer](https://help.aliyun.com/zh/model-studio/paraformer-recorded-speech-recognition-restful-api) · [Qwen ASR](https://help.aliyun.com/zh/model-studio/qwen-audio-asr-http-api) · [Limits](https://help.aliyun.com/zh/model-studio/non-realtime-speech-recognition-user-guide) · [Lifecycle](https://help.aliyun.com/zh/model-studio/model-depreciation)
+
+[qwen-audio-3.0-tts-plus](https://help.aliyun.com/zh/model-studio/qwen-audio-3.0-tts-plus) · [qwen-audio-3.0-tts-flash](https://help.aliyun.com/zh/model-studio/qwen-audio-3.0-tts-flash) · [qwen-audio-3.0-asr-flash](https://help.aliyun.com/zh/model-studio/qwen-audio-3.0-asr-flash) · [fun-asr](https://help.aliyun.com/zh/model-studio/fun-asr) · [paraformer-v2](https://help.aliyun.com/zh/model-studio/paraformer-v2)
 
 Two gateways in a row: when another new-api forwards to this gateway through an ordinary OpenAI channel, only this gateway sees resolution and audio. The outer gateway handles `/v1/videos` with its Sora protocol and can price video only per second: use `tier("base", u("seconds") * X)` there, with X at the model's dearest resolution (and with audio for `wan2.6-i2v-flash`), and price images per image (`tier("base", fixed(X)) * image_count`). Per-resolution prices belong on this gateway.
 

@@ -157,5 +157,36 @@ add("relay happywan query", "buildQueryRequest", [rq]);
 add("relay happywan completed", "parseTaskResult", [rq, { id: "video_relay_1", object: "video", status: "completed", seconds: "2" }, { status: 200, headers: {} }]);
 add("relay happywan settles the relay's seconds", "extractUsageOnComplete", [rq, { status: "SUCCESS" }, { id: "video_relay_1", object: "video", status: "completed", seconds: "2" }]);
 add("new_api: happywan request goes to the middle gateway", "buildSubmitRequest", [gw(hw)]);
+// Audio uses separate task prices without changing the wire model.
+for (const model of p.TTS_MODELS) {
+  const body = { model, input: { text: "Hello", voice: "longanhuan_v3.1" } };
+  const ctx = drv(body, { model: model + "-native", upstreamModel: model + "-native" });
+  add(model + " native hold", "extractUsage", [ctx]);
+  add(model + " native request", "buildSubmitRequest", [ctx]);
+  add(model + " final usage", "extractUsageOnComplete", [ctx, { status: "SUCCESS" }, { usage: { characters: 5 } }]);
+  add(model + " speech", "convertRequest", [{ path: "/v1/audio/speech", config: {} }, { model, body: { model, input: "Hello" } }]);
+}
+const shortAudio = { model: p.ASR_MODELS[0], input: { messages: [{ role: "user", content: [{ type: "input_audio", input_audio: { data: "https://media.example.org/a.wav" } }] }] } };
+const audioId = shortAudio.model + "-native";
+const shortCtx = drv(shortAudio, { model: audioId, upstreamModel: audioId });
+add("short recording", "buildSubmitRequest", [shortCtx]);
+add("short result", "parseSubmitResponse", [shortCtx, { status: 200, body: { output: { sentence: { text: "hello" } }, usage: { duration: 6 } } }]);
+for (const model of ["fun-asr", "paraformer-v2"]) {
+  const body = { model, input: { file_urls: ["https://media.example.org/a.wav"] } };
+  const ctx = drv(body, { taskId: "recording" });
+  add(model + " submit", "buildSubmitRequest", [ctx]);
+  add(model + " hold", "extractUsage", [ctx]);
+  add(model + " poll", "buildQueryRequest", [ctx]);
+  for (const status of ["PENDING", "RUNNING", "FUTURE", "FAILED"]) add(model + " " + status, "parseTaskResult", [ctx, { output: { task_status: status } }]);
+  const result = { transcripts: [{ text: "hello", content_duration_in_milliseconds: 3720 }] };
+  const pending = { ...ctx, state: { resultUrl: "private", seconds: 12 } };
+  add(model + " transcript", "parseBatchResult", [{ tasks: [pending] }, result, { status: 200 }]);
+  const snapshot = { ...result, usage: { duration: 12 } };
+  add(model + " settle", "extractUsageOnComplete", [ctx, { status: "SUCCESS" }, snapshot]);
+  add(model + " no time estimate", "extractUsageOnComplete", [ctx, { status: "SUCCESS" }, result]);
+  const presented = p.native.taskStatus({}, { task_id: "recording", status: "SUCCESS", data: snapshot });
+  add(model + " gateway poll", "parseBatchResult", [{ tasks: [{ ...ctx, upstream: { kind: "new_api" } }] }, presented, { status: 200 }]);
+  addError(model + " rejects extra files", "buildSubmitRequest", [drv({ model, input: { file_urls: ["a", "b"] } })]);
+}
 writeFileSync(repo + "/test/golden.json", JSON.stringify({ unixNow: 1794880000, cases }, null, 2) + "\n");
 console.log("cases:", cases.length);

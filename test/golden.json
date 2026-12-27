@@ -3019,6 +3019,46 @@
               "id": "happywan-prime",
               "object": "model",
               "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-audio-3.0-tts-plus",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-audio-3.0-tts-flash",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-audio-3.0-asr-flash",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-audio-3.0-tts-plus-native",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-audio-3.0-tts-flash-native",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-audio-3.0-asr-flash-native",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "fun-asr",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "paraformer-v2",
+              "object": "model",
+              "owned_by": "bailian"
             }
           ]
         },
@@ -4197,6 +4237,1567 @@
         },
         "action": "text_to_video"
       }
+    },
+    {
+      "name": "qwen-audio-3.0-tts-plus native hold",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "requestBody": {
+            "model": "qwen-audio-3.0-tts-plus",
+            "input": {
+              "text": "Hello",
+              "voice": "longanhuan_v3.1"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "qwen-audio-3.0-tts-plus-native",
+          "upstreamModel": "qwen-audio-3.0-tts-plus-native",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "characters": 10
+      }
+    },
+    {
+      "name": "qwen-audio-3.0-tts-plus native request",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "qwen-audio-3.0-tts-plus",
+            "input": {
+              "text": "Hello",
+              "voice": "longanhuan_v3.1"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "qwen-audio-3.0-tts-plus-native",
+          "upstreamModel": "qwen-audio-3.0-tts-plus-native",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "method": "POST",
+        "url": "https://dashscope.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer test-key",
+          "X-DashScope-SSE": "disable"
+        },
+        "body": {
+          "model": "qwen-audio-3.0-tts-plus",
+          "input": {
+            "text": "Hello",
+            "voice": "longanhuan_v3.1"
+          }
+        },
+        "action": "speech"
+      }
+    },
+    {
+      "name": "qwen-audio-3.0-tts-plus final usage",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "requestBody": {
+            "model": "qwen-audio-3.0-tts-plus",
+            "input": {
+              "text": "Hello",
+              "voice": "longanhuan_v3.1"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "qwen-audio-3.0-tts-plus-native",
+          "upstreamModel": "qwen-audio-3.0-tts-plus-native",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        },
+        {
+          "status": "SUCCESS"
+        },
+        {
+          "usage": {
+            "characters": 5
+          }
+        }
+      ],
+      "expected": {
+        "characters": 5
+      }
+    },
+    {
+      "name": "qwen-audio-3.0-tts-plus speech",
+      "hook": "convertRequest",
+      "args": [
+        {
+          "path": "/v1/audio/speech",
+          "config": {}
+        },
+        {
+          "model": "qwen-audio-3.0-tts-plus",
+          "body": {
+            "model": "qwen-audio-3.0-tts-plus",
+            "input": "Hello"
+          }
+        }
+      ],
+      "expected": {
+        "method": "POST",
+        "body": {
+          "model": "qwen-audio-3.0-tts-plus",
+          "input": {
+            "text": "Hello",
+            "voice": "longanhuan_v3.6",
+            "format": "mp3",
+            "sample_rate": 24000
+          }
+        },
+        "headers": {
+          "X-DashScope-SSE": "enable"
+        },
+        "stream": true,
+        "state": {
+          "kind": "speech",
+          "model": "qwen-audio-3.0-tts-plus",
+          "format": "mp3",
+          "clientStream": false,
+          "chunks": 0,
+          "characters": 0
+        }
+      }
+    },
+    {
+      "name": "qwen-audio-3.0-tts-flash native hold",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "requestBody": {
+            "model": "qwen-audio-3.0-tts-flash",
+            "input": {
+              "text": "Hello",
+              "voice": "longanhuan_v3.1"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "qwen-audio-3.0-tts-flash-native",
+          "upstreamModel": "qwen-audio-3.0-tts-flash-native",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "characters": 10
+      }
+    },
+    {
+      "name": "qwen-audio-3.0-tts-flash native request",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "qwen-audio-3.0-tts-flash",
+            "input": {
+              "text": "Hello",
+              "voice": "longanhuan_v3.1"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "qwen-audio-3.0-tts-flash-native",
+          "upstreamModel": "qwen-audio-3.0-tts-flash-native",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "method": "POST",
+        "url": "https://dashscope.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer test-key",
+          "X-DashScope-SSE": "disable"
+        },
+        "body": {
+          "model": "qwen-audio-3.0-tts-flash",
+          "input": {
+            "text": "Hello",
+            "voice": "longanhuan_v3.1"
+          }
+        },
+        "action": "speech"
+      }
+    },
+    {
+      "name": "qwen-audio-3.0-tts-flash final usage",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "requestBody": {
+            "model": "qwen-audio-3.0-tts-flash",
+            "input": {
+              "text": "Hello",
+              "voice": "longanhuan_v3.1"
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "qwen-audio-3.0-tts-flash-native",
+          "upstreamModel": "qwen-audio-3.0-tts-flash-native",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        },
+        {
+          "status": "SUCCESS"
+        },
+        {
+          "usage": {
+            "characters": 5
+          }
+        }
+      ],
+      "expected": {
+        "characters": 5
+      }
+    },
+    {
+      "name": "qwen-audio-3.0-tts-flash speech",
+      "hook": "convertRequest",
+      "args": [
+        {
+          "path": "/v1/audio/speech",
+          "config": {}
+        },
+        {
+          "model": "qwen-audio-3.0-tts-flash",
+          "body": {
+            "model": "qwen-audio-3.0-tts-flash",
+            "input": "Hello"
+          }
+        }
+      ],
+      "expected": {
+        "method": "POST",
+        "body": {
+          "model": "qwen-audio-3.0-tts-flash",
+          "input": {
+            "text": "Hello",
+            "voice": "longanhuan_v3.6",
+            "format": "mp3",
+            "sample_rate": 24000
+          }
+        },
+        "headers": {
+          "X-DashScope-SSE": "enable"
+        },
+        "stream": true,
+        "state": {
+          "kind": "speech",
+          "model": "qwen-audio-3.0-tts-flash",
+          "format": "mp3",
+          "clientStream": false,
+          "chunks": 0,
+          "characters": 0
+        }
+      }
+    },
+    {
+      "name": "short recording",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "qwen-audio-3.0-asr-flash",
+            "input": {
+              "messages": [
+                {
+                  "role": "user",
+                  "content": [
+                    {
+                      "type": "input_audio",
+                      "input_audio": {
+                        "data": "https://media.example.org/a.wav"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "qwen-audio-3.0-asr-flash-native",
+          "upstreamModel": "qwen-audio-3.0-asr-flash-native",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "method": "POST",
+        "url": "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer test-key"
+        },
+        "body": {
+          "model": "qwen-audio-3.0-asr-flash",
+          "input": {
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "type": "input_audio",
+                    "input_audio": {
+                      "data": "https://media.example.org/a.wav"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "action": "recognition"
+      }
+    },
+    {
+      "name": "short result",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {
+          "requestBody": {
+            "model": "qwen-audio-3.0-asr-flash",
+            "input": {
+              "messages": [
+                {
+                  "role": "user",
+                  "content": [
+                    {
+                      "type": "input_audio",
+                      "input_audio": {
+                        "data": "https://media.example.org/a.wav"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "qwen-audio-3.0-asr-flash-native",
+          "upstreamModel": "qwen-audio-3.0-asr-flash-native",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        },
+        {
+          "status": 200,
+          "body": {
+            "output": {
+              "sentence": {
+                "text": "hello"
+              }
+            },
+            "usage": {
+              "duration": 6
+            }
+          }
+        }
+      ],
+      "expected": {
+        "taskId": "task_public",
+        "immediate": {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        "taskData": {
+          "output": {
+            "sentence": {
+              "text": "hello"
+            }
+          },
+          "usage": {
+            "duration": 6
+          }
+        }
+      }
+    },
+    {
+      "name": "fun-asr submit",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "fun-asr",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "fun-asr",
+          "upstreamModel": "fun-asr",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        }
+      ],
+      "expected": {
+        "method": "POST",
+        "url": "https://dashscope.aliyuncs.com/api/v1/services/audio/asr/transcription",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer test-key",
+          "X-DashScope-Async": "enable"
+        },
+        "body": {
+          "model": "fun-asr",
+          "input": {
+            "file_urls": [
+              "https://media.example.org/a.wav"
+            ]
+          },
+          "parameters": {
+            "channel_id": [
+              0
+            ]
+          }
+        },
+        "action": "recording"
+      }
+    },
+    {
+      "name": "fun-asr hold",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "requestBody": {
+            "model": "fun-asr",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "fun-asr",
+          "upstreamModel": "fun-asr",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        }
+      ],
+      "expected": {
+        "seconds": 43200
+      }
+    },
+    {
+      "name": "fun-asr poll",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "fun-asr",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "fun-asr",
+          "upstreamModel": "fun-asr",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        }
+      ],
+      "expected": {
+        "url": "https://dashscope.aliyuncs.com/api/v1/tasks/recording",
+        "method": "GET",
+        "headers": {
+          "Authorization": "Bearer test-key"
+        }
+      }
+    },
+    {
+      "name": "fun-asr PENDING",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "requestBody": {
+            "model": "fun-asr",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "fun-asr",
+          "upstreamModel": "fun-asr",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        },
+        {
+          "output": {
+            "task_status": "PENDING"
+          }
+        }
+      ],
+      "expected": {
+        "status": "QUEUED"
+      }
+    },
+    {
+      "name": "fun-asr RUNNING",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "requestBody": {
+            "model": "fun-asr",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "fun-asr",
+          "upstreamModel": "fun-asr",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        },
+        {
+          "output": {
+            "task_status": "RUNNING"
+          }
+        }
+      ],
+      "expected": {
+        "status": "IN_PROGRESS"
+      }
+    },
+    {
+      "name": "fun-asr FUTURE",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "requestBody": {
+            "model": "fun-asr",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "fun-asr",
+          "upstreamModel": "fun-asr",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        },
+        {
+          "output": {
+            "task_status": "FUTURE"
+          }
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "name": "fun-asr FAILED",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "requestBody": {
+            "model": "fun-asr",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "fun-asr",
+          "upstreamModel": "fun-asr",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        },
+        {
+          "output": {
+            "task_status": "FAILED"
+          }
+        }
+      ],
+      "expected": {
+        "status": "FAILURE",
+        "reason": "recording recognition failed"
+      }
+    },
+    {
+      "name": "fun-asr transcript",
+      "hook": "parseBatchResult",
+      "args": [
+        {
+          "tasks": [
+            {
+              "requestBody": {
+                "model": "fun-asr",
+                "input": {
+                  "file_urls": [
+                    "https://media.example.org/a.wav"
+                  ]
+                }
+              },
+              "requestHeaders": {
+                "Content-Type": "application/json",
+                "Accept": ""
+              },
+              "model": "fun-asr",
+              "upstreamModel": "fun-asr",
+              "baseUrl": "https://dashscope.aliyuncs.com",
+              "apiKey": "test-key",
+              "authHeader": "Bearer test-key",
+              "upstream": {
+                "kind": "vendor"
+              },
+              "config": {},
+              "publicTaskId": "task_public",
+              "taskId": "recording",
+              "state": {
+                "resultUrl": "private",
+                "seconds": 12
+              }
+            }
+          ]
+        },
+        {
+          "transcripts": [
+            {
+              "text": "hello",
+              "content_duration_in_milliseconds": 3720
+            }
+          ]
+        },
+        {
+          "status": 200
+        }
+      ],
+      "expected": [
+        {
+          "taskId": "recording",
+          "status": "SUCCESS",
+          "progress": "100%",
+          "state": {},
+          "data": {
+            "transcripts": [
+              {
+                "text": "hello",
+                "content_duration_in_milliseconds": 3720
+              }
+            ],
+            "usage": {
+              "duration": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "fun-asr settle",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "requestBody": {
+            "model": "fun-asr",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "fun-asr",
+          "upstreamModel": "fun-asr",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        },
+        {
+          "status": "SUCCESS"
+        },
+        {
+          "transcripts": [
+            {
+              "text": "hello",
+              "content_duration_in_milliseconds": 3720
+            }
+          ],
+          "usage": {
+            "duration": 12
+          }
+        }
+      ],
+      "expected": {
+        "seconds": 12
+      }
+    },
+    {
+      "name": "fun-asr no time estimate",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "requestBody": {
+            "model": "fun-asr",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "fun-asr",
+          "upstreamModel": "fun-asr",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        },
+        {
+          "status": "SUCCESS"
+        },
+        {
+          "transcripts": [
+            {
+              "text": "hello",
+              "content_duration_in_milliseconds": 3720
+            }
+          ]
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "fun-asr gateway poll",
+      "hook": "parseBatchResult",
+      "args": [
+        {
+          "tasks": [
+            {
+              "requestBody": {
+                "model": "fun-asr",
+                "input": {
+                  "file_urls": [
+                    "https://media.example.org/a.wav"
+                  ]
+                }
+              },
+              "requestHeaders": {
+                "Content-Type": "application/json",
+                "Accept": ""
+              },
+              "model": "fun-asr",
+              "upstreamModel": "fun-asr",
+              "baseUrl": "https://dashscope.aliyuncs.com",
+              "apiKey": "test-key",
+              "authHeader": "Bearer test-key",
+              "upstream": {
+                "kind": "new_api"
+              },
+              "config": {},
+              "publicTaskId": "task_public",
+              "taskId": "recording"
+            }
+          ]
+        },
+        {
+          "request_id": "recording",
+          "output": {
+            "task_id": "recording",
+            "task_status": "SUCCEEDED",
+            "results": [
+              {
+                "subtask_status": "SUCCEEDED",
+                "transcripts": [
+                  {
+                    "text": "hello",
+                    "content_duration_in_milliseconds": 3720
+                  }
+                ]
+              }
+            ]
+          },
+          "usage": {
+            "duration": 12
+          }
+        },
+        {
+          "status": 200
+        }
+      ],
+      "expected": [
+        {
+          "taskId": "recording",
+          "status": "SUCCESS",
+          "progress": "100%",
+          "state": {},
+          "data": {
+            "transcripts": [
+              {
+                "text": "hello",
+                "content_duration_in_milliseconds": 3720
+              }
+            ],
+            "usage": {
+              "duration": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "fun-asr rejects extra files",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "fun-asr",
+            "input": {
+              "file_urls": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "fun-asr",
+          "upstreamModel": "fun-asr",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expectedError": "exactly one recording required"
+    },
+    {
+      "name": "paraformer-v2 submit",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "paraformer-v2",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "paraformer-v2",
+          "upstreamModel": "paraformer-v2",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        }
+      ],
+      "expected": {
+        "method": "POST",
+        "url": "https://dashscope.aliyuncs.com/api/v1/services/audio/asr/transcription",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer test-key",
+          "X-DashScope-Async": "enable"
+        },
+        "body": {
+          "model": "paraformer-v2",
+          "input": {
+            "file_urls": [
+              "https://media.example.org/a.wav"
+            ]
+          },
+          "parameters": {
+            "channel_id": [
+              0
+            ]
+          }
+        },
+        "action": "recording"
+      }
+    },
+    {
+      "name": "paraformer-v2 hold",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "requestBody": {
+            "model": "paraformer-v2",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "paraformer-v2",
+          "upstreamModel": "paraformer-v2",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        }
+      ],
+      "expected": {
+        "seconds": 43200
+      }
+    },
+    {
+      "name": "paraformer-v2 poll",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "paraformer-v2",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "paraformer-v2",
+          "upstreamModel": "paraformer-v2",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        }
+      ],
+      "expected": {
+        "url": "https://dashscope.aliyuncs.com/api/v1/tasks/recording",
+        "method": "GET",
+        "headers": {
+          "Authorization": "Bearer test-key"
+        }
+      }
+    },
+    {
+      "name": "paraformer-v2 PENDING",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "requestBody": {
+            "model": "paraformer-v2",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "paraformer-v2",
+          "upstreamModel": "paraformer-v2",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        },
+        {
+          "output": {
+            "task_status": "PENDING"
+          }
+        }
+      ],
+      "expected": {
+        "status": "QUEUED"
+      }
+    },
+    {
+      "name": "paraformer-v2 RUNNING",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "requestBody": {
+            "model": "paraformer-v2",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "paraformer-v2",
+          "upstreamModel": "paraformer-v2",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        },
+        {
+          "output": {
+            "task_status": "RUNNING"
+          }
+        }
+      ],
+      "expected": {
+        "status": "IN_PROGRESS"
+      }
+    },
+    {
+      "name": "paraformer-v2 FUTURE",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "requestBody": {
+            "model": "paraformer-v2",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "paraformer-v2",
+          "upstreamModel": "paraformer-v2",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        },
+        {
+          "output": {
+            "task_status": "FUTURE"
+          }
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "name": "paraformer-v2 FAILED",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "requestBody": {
+            "model": "paraformer-v2",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "paraformer-v2",
+          "upstreamModel": "paraformer-v2",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        },
+        {
+          "output": {
+            "task_status": "FAILED"
+          }
+        }
+      ],
+      "expected": {
+        "status": "FAILURE",
+        "reason": "recording recognition failed"
+      }
+    },
+    {
+      "name": "paraformer-v2 transcript",
+      "hook": "parseBatchResult",
+      "args": [
+        {
+          "tasks": [
+            {
+              "requestBody": {
+                "model": "paraformer-v2",
+                "input": {
+                  "file_urls": [
+                    "https://media.example.org/a.wav"
+                  ]
+                }
+              },
+              "requestHeaders": {
+                "Content-Type": "application/json",
+                "Accept": ""
+              },
+              "model": "paraformer-v2",
+              "upstreamModel": "paraformer-v2",
+              "baseUrl": "https://dashscope.aliyuncs.com",
+              "apiKey": "test-key",
+              "authHeader": "Bearer test-key",
+              "upstream": {
+                "kind": "vendor"
+              },
+              "config": {},
+              "publicTaskId": "task_public",
+              "taskId": "recording",
+              "state": {
+                "resultUrl": "private",
+                "seconds": 12
+              }
+            }
+          ]
+        },
+        {
+          "transcripts": [
+            {
+              "text": "hello",
+              "content_duration_in_milliseconds": 3720
+            }
+          ]
+        },
+        {
+          "status": 200
+        }
+      ],
+      "expected": [
+        {
+          "taskId": "recording",
+          "status": "SUCCESS",
+          "progress": "100%",
+          "state": {},
+          "data": {
+            "transcripts": [
+              {
+                "text": "hello",
+                "content_duration_in_milliseconds": 3720
+              }
+            ],
+            "usage": {
+              "duration": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "paraformer-v2 settle",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "requestBody": {
+            "model": "paraformer-v2",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "paraformer-v2",
+          "upstreamModel": "paraformer-v2",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        },
+        {
+          "status": "SUCCESS"
+        },
+        {
+          "transcripts": [
+            {
+              "text": "hello",
+              "content_duration_in_milliseconds": 3720
+            }
+          ],
+          "usage": {
+            "duration": 12
+          }
+        }
+      ],
+      "expected": {
+        "seconds": 12
+      }
+    },
+    {
+      "name": "paraformer-v2 no time estimate",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "requestBody": {
+            "model": "paraformer-v2",
+            "input": {
+              "file_urls": [
+                "https://media.example.org/a.wav"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "paraformer-v2",
+          "upstreamModel": "paraformer-v2",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public",
+          "taskId": "recording"
+        },
+        {
+          "status": "SUCCESS"
+        },
+        {
+          "transcripts": [
+            {
+              "text": "hello",
+              "content_duration_in_milliseconds": 3720
+            }
+          ]
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "paraformer-v2 gateway poll",
+      "hook": "parseBatchResult",
+      "args": [
+        {
+          "tasks": [
+            {
+              "requestBody": {
+                "model": "paraformer-v2",
+                "input": {
+                  "file_urls": [
+                    "https://media.example.org/a.wav"
+                  ]
+                }
+              },
+              "requestHeaders": {
+                "Content-Type": "application/json",
+                "Accept": ""
+              },
+              "model": "paraformer-v2",
+              "upstreamModel": "paraformer-v2",
+              "baseUrl": "https://dashscope.aliyuncs.com",
+              "apiKey": "test-key",
+              "authHeader": "Bearer test-key",
+              "upstream": {
+                "kind": "new_api"
+              },
+              "config": {},
+              "publicTaskId": "task_public",
+              "taskId": "recording"
+            }
+          ]
+        },
+        {
+          "request_id": "recording",
+          "output": {
+            "task_id": "recording",
+            "task_status": "SUCCEEDED",
+            "results": [
+              {
+                "subtask_status": "SUCCEEDED",
+                "transcripts": [
+                  {
+                    "text": "hello",
+                    "content_duration_in_milliseconds": 3720
+                  }
+                ]
+              }
+            ]
+          },
+          "usage": {
+            "duration": 12
+          }
+        },
+        {
+          "status": 200
+        }
+      ],
+      "expected": [
+        {
+          "taskId": "recording",
+          "status": "SUCCESS",
+          "progress": "100%",
+          "state": {},
+          "data": {
+            "transcripts": [
+              {
+                "text": "hello",
+                "content_duration_in_milliseconds": 3720
+              }
+            ],
+            "usage": {
+              "duration": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "paraformer-v2 rejects extra files",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "paraformer-v2",
+            "input": {
+              "file_urls": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "paraformer-v2",
+          "upstreamModel": "paraformer-v2",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expectedError": "exactly one recording required"
     }
   ]
 }

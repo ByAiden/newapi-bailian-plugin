@@ -29,13 +29,13 @@ export const meta = {
   "apiVersion": 1,
   "key": "byaiden_bailian",
   "name": { "en": "Alibaba Cloud Bailian", "zh": "阿里云百炼" },
-  "version": "1.5.1",
+  "version": "1.6.0",
   "author": { "name": "ByAiden", "url": "https://github.com/ByAiden" },
   "description": { "en": "Alibaba Cloud Bailian text, image, video and speech models on one channel", "zh": "一个渠道接入阿里云百炼文本、图片、视频与语音模型" },
   "icon": "Bailian.Color",
   "website": "https://help.aliyun.com/zh/model-studio/",
   "baseUrl": "https://dashscope.aliyuncs.com",
-  "allowedHosts": ["dashscope-intl.aliyuncs.com"],
+  "allowedHosts": ["dashscope-intl.aliyuncs.com", "dashscope-result-bj.oss-cn-beijing.aliyuncs.com"],
   "upstreams": ["vendor", "new_api"],
   "models": [
     "qwen4-max",
@@ -93,10 +93,14 @@ export const meta = {
     "happywan-prime",
     "happywan-prime-us",
     "qwen-audio-3.0-tts-plus",
-    "qwen-audio-3.0-asr-flash"
+    "qwen-audio-3.0-tts-flash",
+    "qwen-audio-3.0-asr-flash",
+    "qwen-audio-3.0-tts-plus-native", "qwen-audio-3.0-tts-flash-native", "qwen-audio-3.0-asr-flash-native", "fun-asr", "paraformer-v2"
   ],
-  "fetchMode": "per_task",
+  "fetchMode": "batch",
   "usageProfiles": [
+    {"models": ["qwen-audio-3.0-asr-flash-native", "fun-asr", "paraformer-v2"], "schema": {"seconds": {"type": "number", "unit": "credit", "description": {"en": "Billable seconds", "zh": "音频时长"}}}, "examples": [{"label": "10 seconds", "facts": {"seconds": 10}}]},
+    {"models": ["qwen-audio-3.0-tts-plus-native", "qwen-audio-3.0-tts-flash-native"], "schema": {"characters": {"type": "number", "unit": "credit", "description": {"en": "Billable characters", "zh": "计费字符数"}}}, "examples": [{"label": "10 characters", "facts": {"characters": 10}}]},
     {
       "models": [
         "qwen-image-2.1-pro",
@@ -273,11 +277,14 @@ export const meta = {
     }
   ],
   "routes": [
+    { "method": "POST", "path": "/api/v1/services/audio/asr/transcription", "type": "submit", "models": ["fun-asr", "paraformer-v2"], "decode": "createRecording", "render": "taskCreated" },
+    { "method": "POST", "path": "/api/v1/services/audio/tts/SpeechSynthesizer", "type": "submit", "models": ["qwen-audio-3.0-tts-plus-native", "qwen-audio-3.0-tts-flash-native", "qwen-audio-3.0-tts-plus", "qwen-audio-3.0-tts-flash"], "decode": "createSpeech", "render": "speechCreated" },
     {
       "method": "POST",
       "path": "/api/v1/services/aigc/multimodal-generation/generation",
       "type": "submit",
       "models": [
+        "qwen-audio-3.0-asr-flash-native", "qwen-audio-3.0-asr-flash",
         "qwen-image-3.0-pro",
         "qwen-image-3.0",
         "qwen-image-2.1-pro",
@@ -517,17 +524,18 @@ export const VIDEO_MODELS = {
   "happywan-prime": { kind: "hw", minDuration: 2, maxDuration: 45, ratios: RATIOS_HAPPYWAN, defaultRatio: "adaptive" },
   "happywan-prime-us": { kind: "hw", minDuration: 2, maxDuration: 45, ratios: RATIOS_HAPPYWAN, defaultRatio: "adaptive", region: "us-east-1" },
 };
-export const TTS_MODELS = ["qwen-audio-3.0-tts-plus"];
+export const TTS_MODELS = ["qwen-audio-3.0-tts-plus", "qwen-audio-3.0-tts-flash"];
 export const ASR_MODELS = ["qwen-audio-3.0-asr-flash"];
 
-export const MODEL_IDS = [].concat(TEXT_MODELS, EMBEDDING_MODELS, Object.keys(IMAGE_MODELS), Object.keys(VIDEO_MODELS), TTS_MODELS, ASR_MODELS);
+export const AUDIO_TASKS = ["qwen-audio-3.0-tts-plus-native", "qwen-audio-3.0-tts-flash-native", "qwen-audio-3.0-asr-flash-native", "fun-asr", "paraformer-v2"];
+export const MODEL_IDS = [].concat(TEXT_MODELS, EMBEDDING_MODELS, Object.keys(IMAGE_MODELS), Object.keys(VIDEO_MODELS), TTS_MODELS, ASR_MODELS, AUDIO_TASKS);
 
 // The models a channel gets when it selects this plugin (meta.models). Embedding
 // models are left out: /v1/embeddings goes to DashScope's OpenAI-compatible
 // path unchanged and is billed by the host from the reply's usage, exactly as on
 // an ordinary OpenAI channel. They still come back from Fetch models and the
 // route serves any model name added to the channel.
-export const DEFAULT_MODEL_IDS = [].concat(TEXT_MODELS, Object.keys(IMAGE_MODELS), Object.keys(VIDEO_MODELS), TTS_MODELS, ASR_MODELS);
+export const DEFAULT_MODEL_IDS = [].concat(TEXT_MODELS, Object.keys(IMAGE_MODELS), Object.keys(VIDEO_MODELS), TTS_MODELS, ASR_MODELS, AUDIO_TASKS);
 
 const SPEECH_PATH = "/v1/audio/speech";
 const MODELS_PATH = "/v1/models";
@@ -572,6 +580,11 @@ export function modelListReply(response, state, baseUrl) {
     return { next: { method: "GET", path: MODEL_LIST_PATH + "?after=" + encodeURIComponent(last) }, state: { kind: "models", ids: ids, pages: pages, payg: payg } };
   }
   if (payg) for (const id of Object.keys(IMAGE_MODELS).concat(Object.keys(VIDEO_MODELS))) if (ids.indexOf(id) < 0 && regionServes(id)) ids.push(id);
+  const intl = /^https?:\/\/dashscope-intl\./i.test(baseUrl || "");
+  for (const id of TTS_MODELS.concat(ASR_MODELS, AUDIO_TASKS)) {
+    if (ids.includes(id) || (intl && ["fun-asr", "paraformer-v2"].includes(id))) continue;
+    if (payg || (id.endsWith("-native") && ids.includes(id.slice(0, -7)))) ids.push(id);
+  }
   return { body: { object: "list", data: ids.map(function (id) { return { id: id, object: "model", owned_by: "bailian" }; }) }, contentType: "application/json" };
 }
 const TRANSCRIPTION_PATH = "/v1/audio/transcriptions";
@@ -1262,6 +1275,7 @@ function videoFacts(built) {
 // Driver hooks (task part)
 
 export function buildSubmitRequest(ctx) {
+  if (audioKind(ctx)) return audioRequest(ctx, audioKind(ctx));
   if (viaRelay(ctx) && happyWan(ctx)) {
     return {
       url: relayBase(ctx) + "/v1/videos",
@@ -1303,6 +1317,7 @@ export function buildSubmitRequest(ctx) {
 }
 
 export function parseSubmitResponse(ctx, resp) {
+  if (audioKind(ctx)) return audioSubmit(ctx, resp.body || {});
   const body = (resp && resp.body) || {};
   if (viaRelay(ctx) && happyWan(ctx)) {
     if (!isObject(body)) fail("the relay returned an unreadable video reply");
@@ -1339,6 +1354,12 @@ export function parseSubmitResponse(ctx, resp) {
 }
 
 export function extractUsage(ctx) {
+  if (audioKind(ctx)) {
+    if (ctx.usagePurpose === "billing_ratios") return null;
+    if (audioKind(ctx) === "recording") { audioRequest(ctx, "recording"); return { seconds: 43200 }; }
+    if (audioKind(ctx) === "recognition") { audioRequest(ctx, "recognition"); return { seconds: 300 }; }
+    return { characters: Array.from(audioRequest(ctx, audioKind(ctx)).body.input.text).length * 2 };
+  }
   if (viaRelay(ctx) && happyWan(ctx)) {
     const relay = buildRelayVideoBody(ctx);
     if (ctx.usagePurpose === "billing_ratios") return null;
@@ -1368,6 +1389,13 @@ export function extractUsageOnSubmit(ctx, body) {
 }
 
 export function extractUsageOnComplete(task, result, body) {
+  if (audioKind(task) === "recording") {
+    if (!body) return null;
+    const seconds = recordingSeconds(body);
+    return seconds === null ? null : { seconds: seconds };
+  }
+  if (audioKind(task) === "recognition" && body) return { seconds: billableSeconds(body, 300) };
+  if (audioKind(task) && body && body.usage) return { characters: body.usage.characters };
   if (!body) return null;
   if (imageProfile(task)) {
     const facts = imageUsage(task, body);
@@ -1409,12 +1437,143 @@ export function extractUsageOnComplete(task, result, body) {
   return Object.keys(facts).length ? facts : null;
 }
 
+// Only the task status response supplies billable time. Speech-only time in
+// the transcript excludes silence and is retained purely as metadata.
+function recordingSeconds(data) {
+  const n = data && data.usage && data.usage.duration;
+  return typeof n === "number" && n >= 0 && n <= 43200 ? Math.ceil(n) : null;
+}
+
+function signedTranscript(url) {
+  if (typeof url !== "string" || !/^https:\/\/dashscope-result-bj\.oss-cn-beijing\.aliyuncs\.com\/(?:pre|prod)\/filetrans-[a-z0-9-]+\/[0-9]{8}\/[0-9]{2}(?:%3[Aa]|:)[0-9]{2}\/[A-Za-z0-9_-]+\.json\?[^#\s\\]+$/.test(url)) return false;
+  return resultSignature(url);
+}
+
+function resultSignature(url) {
+  const keys = url.split("?")[1].split("&");
+  return /[?&]Expires=\d+(?:&|$)/.test(url) && keys.length === 3 && ["Expires", "OSSAccessKeyId", "Signature"].every(function (name) {
+    return keys.some(function (v) { return v.indexOf(name + "=") === 0 && v.length > name.length + 1; });
+  });
+}
+
+function transcriptOf(data) {
+  const rows = data && data.transcripts;
+  const row = Array.isArray(rows) && rows.length === 1 && rows[0];
+  if (!row || typeof row.text !== "string" || !Number.isSafeInteger(row.content_duration_in_milliseconds) || row.content_duration_in_milliseconds < 0 || row.content_duration_in_milliseconds > 43200000) return null;
+  return { text: row.text, content_duration_in_milliseconds: row.content_duration_in_milliseconds };
+}
+
+function recordingResult(ctx, data) {
+  const failed = { status: "FAILURE", reason: "recording recognition failed" };
+  if (ctx.state && ctx.state.resultUrl) {
+    return transcriptOf(data) ? { status: "SUCCESS", progress: "100%", state: { seconds: ctx.state.seconds } } : failed;
+  }
+  const output = (data && data.output) || {};
+  const status = output.task_status;
+  if (status === "PENDING") return { status: "QUEUED" };
+  if (status === "RUNNING") return { status: "IN_PROGRESS" };
+  if (["FAILED", "CANCELED", "CANCELLED"].includes(status)) return failed;
+  if (status !== "SUCCEEDED") return { status: "UNKNOWN" };
+  const rows = output.results;
+  if (!Array.isArray(rows) || rows.length !== 1 || !rows[0] || rows[0].subtask_status !== "SUCCEEDED") return failed;
+  const seconds = data.usage && data.usage.duration;
+  if (typeof seconds !== "number" || !(seconds >= 0 && seconds <= 43200)) return failed;
+  if (viaGateway(ctx)) return transcriptOf(rows[0]) ? { status: "SUCCESS", progress: "100%" } : failed;
+  if (!signedTranscript(rows[0].transcription_url)) return failed;
+  return { status: "IN_PROGRESS", state: { resultUrl: rows[0].transcription_url, seconds: Math.ceil(seconds) } };
+}
+
+function recordingView(task) {
+  const data = task.data || {};
+  const rows = (data.output || {}).results;
+  const row = transcriptOf(data) || transcriptOf(Array.isArray(rows) && rows[0]);
+  const status = task.status === "FAILURE" ? "FAILED" : task.status === "SUCCESS" && row ? "SUCCEEDED" : "RUNNING";
+  const output = { task_id: task.task_id, task_status: status };
+  const reply = { request_id: task.task_id, output: output };
+  if (status === "SUCCEEDED") {
+    output.results = [{ subtask_status: "SUCCEEDED", transcripts: [row] }];
+    const seconds = recordingSeconds(data);
+    if (seconds !== null) reply.usage = { duration: seconds };
+  }
+  return reply;
+}
+
 export function buildQueryRequest(ctx) {
+  if (audioKind(ctx) === "recording" && ctx.state && ctx.state.resultUrl) {
+    if (viaGateway(ctx) || !signedTranscript(ctx.state.resultUrl)) fail("invalid result location");
+    return { url: ctx.state.resultUrl, method: "GET", credentialless: true };
+  }
   if (viaRelay(ctx)) return { url: relayBase(ctx) + "/v1/videos/" + encodeURIComponent(ctx.taskId), method: "GET", headers: { Authorization: "Bearer " + ctx.apiKey } };
   return { url: apiUrl(ctx, "/api/v1/tasks/" + encodeURIComponent(ctx.taskId)), method: "GET", headers: { Authorization: "Bearer " + ctx.apiKey } };
 }
 
+// Only batch items have a writable data snapshot in v1. Per-task polling
+// would overwrite it with the raw response and hide private state from views.
+export function buildBatchQueryRequest(ctx, tasks) {
+  if (tasks.length === 1) return buildQueryRequest(tasks[0]);
+  // A 404 on the batch descriptor fails every task. Use a read-only channel
+  // endpoint for the envelope and isolate each actual task request below.
+  const path = viaGateway(ctx) || viaRelay(ctx) ? "/v1/models" : MODEL_LIST_PATH;
+  return { method: "GET", url: String(ctx.baseUrl).replace(/\/+$/, "") + path,
+    headers: { Authorization: "Bearer " + ctx.apiKey } };
+}
+
+function pollItem(task, body, budget) {
+  const result = parseTaskResult(task, body);
+  if (audioKind(task) !== "recording") return Object.assign({ data: body }, result);
+  const pending = { output: { task_status: result.status === "QUEUED" ? "PENDING" : "RUNNING" } };
+  const failed = { status: "FAILURE", reason: "recording recognition failed", data: { output: { task_status: "FAILED" } } };
+  if (result.status === "FAILURE") return failed;
+  let row, seconds;
+  if (result.state && result.state.resultUrl) {
+    // Leave this item untouched so the next round obtains a fresh signed URL.
+    if (budget.left < 1) return null;
+    budget.left--;
+    // recordingResult validated the exact HTTPS host, path and signature.
+    // FetchRequest does not accept credentialless. No headers or redirects.
+    const file = utils.fetch({ method: "GET", url: result.state.resultUrl });
+    if (file.status !== 200) return failed;
+    row = transcriptOf(file.body);
+    seconds = result.state.seconds;
+  } else if (result.status === "SUCCESS") {
+    row = viaGateway(task) ? transcriptOf(body.output.results[0]) : transcriptOf(body);
+    seconds = viaGateway(task) ? recordingSeconds(body) : task.state.seconds;
+  } else return Object.assign({ data: pending }, result);
+  if (!row || !Number.isSafeInteger(seconds) || seconds < 0 || seconds > 43200) return failed;
+  return { status: "SUCCESS", progress: "100%", state: {}, data: { transcripts: [row], usage: { duration: seconds } } };
+}
+
+export function parseBatchResult(ctx, body, response) {
+  const tasks = ctx.tasks.slice().sort(function (a, b) {
+    return ((a.state || {}).lastPoll || 0) - ((b.state || {}).lastPoll || 0);
+  });
+  const budget = { left: 4 };
+  const items = [];
+  for (const task of tasks) {
+    if (!budget.left) break;
+    let result;
+    try {
+      let reply = { status: response.status, body: body };
+      if (tasks.length > 1) {
+        const request = buildQueryRequest(task);
+        budget.left--;
+        reply = utils.fetch(request.credentialless ? { method: "GET", url: request.url } : request);
+      }
+      if (reply.status === 404) result = { status: "FAILURE", reason: "task not found" };
+      else if (reply.status !== 200) result = { status: "UNKNOWN" };
+      else result = pollItem(task, reply.body, budget);
+    } catch (e) { result = { status: "UNKNOWN" }; }
+    if (!result) break;
+    if (result.status === "QUEUED" || result.status === "IN_PROGRESS") {
+      result.state = Object.assign({}, result.state || {}, { lastPoll: utils.unixNow() });
+    }
+    items.push(Object.assign({ taskId: task.taskId }, result));
+  }
+  return items;
+}
+
 export function parseTaskResult(ctx, body) {
+  if (audioKind(ctx) === "recording") return recordingResult(ctx, body);
   if (relayVideoObject(body)) {
     const statuses = { queued: "QUEUED", in_progress: "IN_PROGRESS", completed: "SUCCESS", failed: "FAILURE" };
     const status = statuses[body.status];
@@ -1457,6 +1616,7 @@ function vendorFailure(output) {
 
 export function listArtifacts(task) {
   if (!task || task.status !== "SUCCESS") return [];
+  if (task.data && task.data.speech === true) return [{ key: "audio", type: "audio" }];
   if (relayVideoObject(task.data)) return [{ key: "video", type: "video", mimeType: "video/mp4" }];
   if (!videoUrl(task.data)) return [];
   const output = isObject(task.data.output) ? task.data.output : {};
@@ -1471,6 +1631,11 @@ export function listArtifacts(task) {
 // Through another New API gateway the fresh reply carries that gateway's own
 // signed download link.
 export function buildContentRequest(ctx) {
+  if (!viaGateway(ctx) && ctx.artifactKey === "audio") {
+    const url = ctx.state && ctx.state.audioUrl;
+    if (!signedSpeech(url)) fail("artifact_not_found");
+    return { method: "GET", url: url, credentialless: true };
+  }
   if (viaGateway(ctx)) {
     if (!ctx.upstreamTaskId) throw new Error("artifact_not_found");
     return {
@@ -1532,9 +1697,142 @@ function taskCreated(ctx, task) {
   return { request_id: task.task_id, output: { task_id: task.task_id, task_status: output.task_status || "PENDING" } };
 }
 
+function audioKind(ctx) {
+  const id = ctx.model || ctx.upstreamModel;
+  if (!AUDIO_TASKS.includes(id)) return "";
+  if (id === "fun-asr" || id === "paraformer-v2") return "recording";
+  return id === "qwen-audio-3.0-asr-flash-native" ? "recognition" : "speech";
+}
+
+function audioFields(value, fields) {
+  if (!isObject(value) || Object.keys(value).some(function (k) { return !fields.includes(k); })) fail("unsupported audio field");
+}
+
+function recordingUrl(url) {
+  // Never resolve a submitted URL locally. Only pass public DNS names to DashScope.
+  if (typeof url !== "string" || !/^https?:\/\/(?:[a-z0-9-]+\.)+[a-z]{2,63}\/[^\s\\#]+$/i.test(url) || /\.(local|internal|localhost)\//i.test(url)) fail("public recording URL required");
+}
+
+function billableSeconds(body, limit) {
+  const seconds = body.usage && body.usage.duration;
+  if (typeof seconds !== "number" || !(seconds > 0 && seconds <= limit)) fail("missing or invalid audio duration");
+  return Math.ceil(seconds);
+}
+
+function audioBody(req, kind) {
+  if (kind === "recording") {
+    audioFields(req, ["model", "input", "parameters"]);
+    if (!["fun-asr", "paraformer-v2"].includes(req.model)) fail("unsupported recording model");
+    audioFields(req.input, ["file_urls"]);
+    const urls = req.input.file_urls;
+    if (!Array.isArray(urls) || urls.length !== 1) fail("exactly one recording required");
+    recordingUrl(urls[0]);
+    const opts = req.parameters === undefined ? {} : req.parameters;
+    audioFields(opts, ["channel_id", "diarization_enabled", "speaker_count", "language_hints"]);
+    if (opts.channel_id !== undefined && (!Array.isArray(opts.channel_id) || opts.channel_id.length !== 1 || opts.channel_id[0] !== 0)) fail("only track zero supported");
+    if (opts.diarization_enabled !== undefined && typeof opts.diarization_enabled !== "boolean") fail("invalid diarization flag");
+    if (opts.speaker_count !== undefined && (!opts.diarization_enabled || !Number.isInteger(opts.speaker_count) || opts.speaker_count < 2 || opts.speaker_count > 100)) fail("invalid speaker count");
+    if (opts.language_hints !== undefined && (req.model !== "paraformer-v2" || !Array.isArray(opts.language_hints) || !opts.language_hints.every(function (s) { return typeof s === "string"; }))) fail("invalid language hints");
+    return { model: req.model, input: { file_urls: urls.slice() }, parameters: Object.assign({}, opts, { channel_id: [0] }) };
+  }
+  if (kind === "recognition") {
+    audioFields(req, ["model", "input", "parameters"]);
+    audioFields(req.input, ["messages"]);
+    const messages = req.input.messages;
+    if (!ASR_MODELS.includes(req.model) || !Array.isArray(messages) || messages.length !== 1) fail("one recording required");
+    const msg = messages[0];
+    audioFields(msg, ["role", "content"]);
+    if (msg.role !== "user" || !Array.isArray(msg.content) || msg.content.length !== 1) fail("one user audio required");
+    const item = msg.content[0];
+    audioFields(item, ["type", "input_audio"]);
+    audioFields(item.input_audio, ["data"]);
+    if (item.type !== "input_audio") fail("input_audio required");
+    const data = item.input_audio.data;
+    if (typeof data !== "string" || !/^data:audio\/[a-z0-9.+-]+;base64,[a-z0-9+/]+={0,2}$/i.test(data)) recordingUrl(data);
+    const params = req.parameters || {};
+    audioFields(params, ["format", "sample_rate", "speaker_diarization_enabled", "keep_dialect", "language_hints"]);
+    for (const key of Object.keys(params)) {
+      const val = params[key];
+      if (key === "language_hints" ? !Array.isArray(val) || !val.every(function (s) { return typeof s === "string"; }) :
+          key === "sample_rate" ? !["number", "string"].includes(typeof val) : typeof val !== (key === "format" ? "string" : "boolean")) fail("invalid ASR parameter");
+    }
+    return clone(req);
+  }
+  const input = req.input;
+  audioFields(req, ["model", "input"]);
+  if (!TTS_MODELS.includes(req.model)) fail("unsupported speech model");
+  audioFields(input, ["text", "voice", "format", "sample_rate", "bit_rate", "volume", "rate", "pitch", "seed", "language_hints", "instruction"]);
+  if (typeof input.text !== "string" || !input.text.trim() || typeof input.voice !== "string" || !input.voice.trim()) fail("text and voice required");
+  for (const k of Object.keys(input)) {
+    if (k === "language_hints") {
+      if (!Array.isArray(input[k]) || !input[k].every(function (v) { return typeof v === "string"; })) fail("invalid language hints");
+    } else if (typeof input[k] !== (["text", "voice", "format", "instruction"].includes(k) ? "string" : "number")) fail("invalid speech input");
+  }
+  return clone(req);
+}
+
+function audioBillingModel(body, kind) { return kind === "recording" ? body.model : body.model + "-native"; }
+
+function audioIntent(ctx, kind) {
+  if (Object.keys(ctx.requestHeaders || {}).some(function (k) { return /callback/i.test(k); })) fail("audio callbacks disabled");
+  if (trimmed(headerValue(ctx.requestHeaders, "X-DashScope-SSE")).toLowerCase() === "enable") fail("use the OpenAI endpoint for streaming");
+  const body = audioBody(jsonBody(ctx), kind);
+  return { kind: "submit", model: audioBillingModel(body, kind), action: kind, requestBody: body, originTaskIds: [] };
+}
+
+function audioRequest(ctx, kind) {
+  if (viaRelay(ctx)) fail("native audio requires DashScope");
+  const body = audioBody(ctx.requestBody, kind);
+  if (audioBillingModel(body, kind) !== ctx.model || (ctx.upstreamModel && ctx.upstreamModel !== ctx.model && ctx.upstreamModel !== body.model)) fail("audio model mismatch");
+  const headers = dashScopeHeaders(ctx, kind === "recording");
+  delete headers["X-DashScope-OssResourceResolve"];
+  const request = { method: "POST", url: apiUrl(ctx, "/api/v1/services/audio/tts/SpeechSynthesizer"), headers: headers, body: body, action: kind };
+  if (kind === "recording") { request.url = apiUrl(ctx, "/api/v1/services/audio/asr/transcription"); return request; }
+  if (kind === "recognition") { request.url = apiUrl(ctx, SERVICE.multimodal); return request; }
+  if (!viaGateway(ctx)) headers["X-DashScope-SSE"] = "disable";
+  return request;
+}
+
+function signedSpeech(url) {
+  return typeof url === "string" && /^https:\/\/dashscope-result-bj\.oss-cn-beijing\.aliyuncs\.com\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(?:mp3|wav|pcm|opus|ogg)\?[^#\s\\]+$/.test(url) &&
+    resultSignature(url);
+}
+
+function audioSubmit(ctx, body) {
+  if (audioKind(ctx) === "recording") {
+    const out = body.output || {};
+    if (body.code || typeof out.task_id !== "string" || !/^[a-zA-Z0-9_-]+$/.test(out.task_id) || ["FAILED", "CANCELED"].includes(out.task_status)) fail("recording rejected");
+    return { taskId: out.task_id, taskData: { output: { task_status: "PENDING" } } };
+  }
+  if (body.code || !body.output || !ctx.publicTaskId) fail("audio request failed");
+  if (audioKind(ctx) === "recognition") {
+    const sentence = body.output.sentence;
+    if (!sentence || typeof sentence.text !== "string") fail("invalid ASR response");
+    return { taskId: ctx.publicTaskId, immediate: { status: "SUCCESS", progress: "100%" },
+      taskData: { output: { sentence: { text: sentence.text } }, usage: { duration: billableSeconds(body, 300) } } };
+  }
+  const audio = body.output.audio || {};
+  const characters = body.usage && body.usage.characters;
+  if (!Number.isSafeInteger(characters) || characters < 1 || characters > 2147483647) fail("invalid speech usage");
+  const middle = viaGateway(ctx);
+  const audioUrl = typeof audio.url === "string" ? audio.url.replace(/^http:/, "https:") : "";
+  if (middle ? !/^task_[a-zA-Z0-9_-]+$/.test(body.request_id || "") : !signedSpeech(audioUrl)) fail("invalid speech result");
+  return { taskId: middle ? body.request_id : ctx.publicTaskId, immediate: { status: "SUCCESS", progress: "100%" },
+    state: middle ? {} : { audioUrl: audioUrl }, taskData: { speech: true, usage: { characters: characters } } };
+}
+
+function speechView(ctx, task) {
+  const path = "/v1/tasks/" + encodeURIComponent(task.task_id) + "/artifacts/audio/content";
+  return { request_id: task.task_id, output: { audio: { url: path }, finish_reason: "stop" }, usage: task.data.usage };
+}
+
 export const native = {
+  speechCreated: speechView,
+  createRecording: function (ctx) { return audioIntent(ctx, "recording"); },
+  createSpeech: function (ctx) { return audioIntent(ctx, "speech"); },
   // multimodal-generation: synchronous, answered with the images.
   createImage: function (ctx) {
+    if (ASR_MODELS.includes(jsonBody(ctx).model)) return audioIntent(ctx, "recognition");
     if (trimmed(headerValue(ctx.requestHeaders, "X-DashScope-Sse")) === "enable") fail("streaming image output is not supported");
     return nativeImage(ctx, "");
   },
@@ -1582,6 +1880,13 @@ export const native = {
   // Bailian's task reply; the video URL is the gateway's own download link
   // when available, and the gateway can fail a task Bailian still runs.
   taskStatus: function (ctx, task) {
+    if (task.data && task.data.speech === true) return speechView(ctx, task);
+    const snapshot = task.data || {};
+    if (["FAILED", "CANCELED", "CANCELLED"].includes((snapshot.output || {}).task_status)) return { request_id: task.task_id, output: { task_id: task.task_id, task_status: "FAILED" } };
+    const results = (snapshot.output || {}).results;
+    if (snapshot.transcripts || snapshot.file_url || (Array.isArray(results) && results.some(function (r) {
+      return r && (r.transcription_url || r.file_url || r.transcripts || r.subtask_status);
+    }))) return recordingView(task);
     if (relayVideoObject(task.data)) {
       const states = { queued: "PENDING", in_progress: "RUNNING", completed: "SUCCEEDED", failed: "FAILED" };
       const relayed = { task_id: task.task_id, task_status: states[task.data.status] || "UNKNOWN" };

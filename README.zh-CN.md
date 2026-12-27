@@ -19,7 +19,7 @@ locale: zh-CN
 
 ## 渠道设置
 
-1. 安装插件后，新建**一个**「任务插件」类型的渠道并绑定本插件。选择插件时渠道模型列表会预填下面的文本、图片、视频、语音合成和语音识别模型；向量模型（`text-embedding-v4`）不预填，因为普通 OpenAI 渠道的调用方式和计费与本插件完全相同，需要时用「获取模型列表」或按名称添加。填好 Key 后点「获取模型列表」，会换成该 Key 实际可用的模型：百炼列出的模型，再加上本插件的全部图片和视频模型（仅限美国的 `happywan-prime-us` 除外；百炼的模型列表不列视频模型和万相 2.6 / 2.5 图片模型，但这个 Key 可以调用）。实时语音等本插件不支持的模型会被过滤掉。
+1. 安装插件后，新建**一个**「任务插件」类型的渠道并绑定本插件。选择插件时渠道模型列表会预填下面的文本、图片、视频、语音合成和语音识别模型；向量模型（`text-embedding-v4`）不预填，因为普通 OpenAI 渠道的调用方式和计费与本插件完全相同，需要时用「获取模型列表」或按名称添加。填好 Key 后点「获取模型列表」，会在百炼列出的模型基础上补充下文说明的语音名称和本插件的全部图片和视频模型（仅限美国的 `happywan-prime-us` 除外；百炼的模型列表不列视频模型和万相 2.6 / 2.5 图片模型，但这个 Key 可以调用）。实时语音等本插件不支持的模型会被过滤掉。
 2. Base URL 与 Key。请填 Key 所属站点的地址，把 Key 发到另一个站点会鉴权失败。
 
 | 站点 | Base URL | Key |
@@ -27,7 +27,7 @@ locale: zh-CN
 | 北京（默认） | `https://dashscope.aliyuncs.com` | 百炼 API Key，`sk-...` |
 | 新加坡（国际站） | `https://dashscope-intl.aliyuncs.com` | 国际站的百炼 API Key |
 
-   也可以使用业务空间专属地址 `https://WORKSPACE_ID.REGION.maas.aliyuncs.com`（业务空间 ID 见百炼控制台，地域如 `cn-beijing`、`us-east-1`），Key 不变：上面所有路径都以同样方式拼在该地址后。此时「获取模型列表」只返回百炼列出的模型，视频模型需要手动添加。百炼的 HappyWan 文档只写了业务空间地址；在我们的测试中默认 DashScope 地址也能运行 HappyWan 任务（见「HappyWan」）。`happywan-prime-us` 属于美国（弗吉尼亚）业务空间：请使用 `us-east-1` 业务空间地址和该业务空间的 Key，并手动添加该模型（DashScope 地址的「获取模型列表」不会补上它）。
+   也可以使用业务空间专属地址 `https://WORKSPACE_ID.REGION.maas.aliyuncs.com`（业务空间 ID 见百炼控制台，地域如 `cn-beijing`、`us-east-1`），Key 不变：上面所有路径都以同样方式拼在该地址后。此时「获取模型列表」会在百炼列出的模型基础上补充对应的 Qwen 语音计费名，视频模型需要手动添加。百炼的 HappyWan 文档只写了业务空间地址；在我们的测试中默认 DashScope 地址也能运行 HappyWan 任务（见「HappyWan」）。`happywan-prime-us` 属于美国（弗吉尼亚）业务空间：请使用 `us-east-1` 业务空间地址和该业务空间的 Key，并手动添加该模型（DashScope 地址的「获取模型列表」不会补上它）。
 3. 模型：见下方表格。其他文本模型（如 `qwen3-max`、`qwen-plus`）直接把模型名加到渠道里即可，也可以对外发布自己的模型名，在渠道模型映射里映射过去（`{"my-model": "qwen-plus"}`）。文本接口会透传任意模型。图片和视频请求必须使用下表中的图片或视频模型，或映射到这些模型的名称。
 4. 默认音色（渠道设置）：语音请求使用 OpenAI 音色名（`alloy`、`nova` 等）或未指定音色时使用的 Qwen-Audio 音色，默认 `longanhuan_v3.6`。各模型可用音色见百炼音色列表。
 5. 上游类型（渠道设置）：`百炼官方 API`（默认）对应上面的 DashScope 地址；`OpenAI 兼容中转` 用于百炼前面的中转（见「OpenAI 兼容中转」）。
@@ -58,8 +58,8 @@ locale: zh-CN
 | 向量 | `text-embedding-v4`（不预填，「获取模型列表」会返回），或按名称加到渠道的其他向量模型 |
 | 图片 | `qwen-image-3.0-pro`、`qwen-image-3.0`、`qwen-image-2.1-pro`、`qwen-image-2.0-pro`、`qwen-image-2.0-pro-2026-06-22`、`qwen-image-2.0-pro-2026-04-22`、`qwen-image-2.0-pro-2026-03-03`、`qwen-image-2.0`、`qwen-image-2.0-2026-03-03`、`z-image-turbo`、`wan2.7-image-pro`、`wan2.7-image`、`wan2.6-image`、`wan2.6-t2i`、`wan2.5-t2i-preview`、`wan2.5-i2i-preview` |
 | 视频 | `happywan`、`happywan-prime`、`happywan-prime-us`（美国弗吉尼亚业务空间）、`wan3.0-video`、`wan3.0-video-prime`、`happyhorse-1.1-t2v`、`happyhorse-1.1-i2v`、`happyhorse-1.1-r2v`、`wan2.7-t2v`、`wan2.7-t2v-2026-06-12`、`wan2.7-t2v-2026-04-25`、`wan2.7-i2v`、`wan2.7-i2v-2026-04-25`、`wan2.6-t2v`、`wan2.6-i2v`、`wan2.6-i2v-flash`、`wan2.5-t2v-preview`、`wan2.5-i2v-preview` |
-| 语音合成 | `qwen-audio-3.0-tts-plus` |
-| 语音识别 | `qwen-audio-3.0-asr-flash` |
+| 语音合成 | `qwen-audio-3.0-tts-plus`, `qwen-audio-3.0-tts-flash` |
+| 语音识别 | `qwen-audio-3.0-asr-flash`, `fun-asr`, `paraformer-v2` |
 
 | 接口 | 模型 |
 | --- | --- |
@@ -198,9 +198,60 @@ HappyWan 支持文生视频、首帧/尾帧/首尾帧生视频、参考生视频
 | 模型 | 表达式 | `p` 的单位 |
 | --- | --- | --- |
 | `qwen-audio-3.0-tts-plus` | `tier("base", p * 280)` | `input` 的字符数 |
+| `qwen-audio-3.0-tts-flash` | `tier("base", p * 200)` | `input` 的字符数 |
 | `qwen-audio-3.0-asr-flash` | `tier("base", p * 220)` | 音频秒数，向上取整 |
 
-百炼语音合成标价 1.4 元/万字符，一个汉字按 2 个字符计；new-api 每个字符只计 1 次，所以 `p * 280` 可覆盖中文，不含汉字的文本可用 `p * 140`。语音识别 0.00022 元/秒，插件把计费秒数作为请求的 token 数上报。
+上表为 OpenAI 兼容入口。宿主按 `input` 码点计费，Plus 和 Flash 的中文估算分别按每百万码点 280 和 200 元，纯单字节文本分别为 140 和 100 元。混合文本可能高估。合成通过上游 SSE 收集音频，普通请求返回音频字节，请求中加入 `"stream":true,"stream_format":"sse"` 可接收 `speech.audio.delta` 和 `speech.audio.done`。流式宿主可读取末帧字符数，套用中文估价时可能重复放大计费。要求精确结算时请使用原生入口。转写继续按每百万秒 220 元。
+
+### 百炼原生语音（北京）
+
+两层都装同版插件。中间层 type 61 使用百炼官方 API 模式，外层 type 60 绑定本插件，配置以下模型级默认表达式。OpenAI 音频在外层另用 type 1，只放上表三个原名。客户端及百炼始终使用原始模型 ID，`-native` 只用于渠道选择和计费。模型列表会补充北京默认地址的语音模型，工作空间按上游返回的 Qwen 原名补充计费名。获取列表不代表已开通权限。
+
+| 计费名 | 北京人民币表达式 | 单位 |
+| --- | --- | --- |
+| `qwen-audio-3.0-tts-plus-native` | `tier("base", u("characters") * 0.00014)` | 字符 |
+| `qwen-audio-3.0-tts-flash-native` | `tier("base", u("characters") * 0.0001)` | 字符 |
+| `qwen-audio-3.0-asr-flash-native` | `tier("base", u("seconds") * 0.00022)` | 秒 |
+| `fun-asr` | `tier("base", u("seconds") * 0.00022)` | 秒 |
+| `paraformer-v2` | `tier("base", u("seconds") * 0.00008)` | 秒 |
+
+`credit` 每单位代表一个计费字符或一秒，绕开宿主 `count` 128 和 `second` 3600 的默认上限。合成按每码点两个字符预扣，按 `usage.characters` 结算。短音频限一个公网 URL 或音频 Data URI，预扣 300 秒，按 `usage.duration` 秒结算。共享图片路径按模型分流。原生接口只接受 JSON，请使用网关 Bearer 认证。合成返回 `output.audio.url` 相对路径，使用同一网关身份下载，签名有效期通常 24 小时。原生模式不透传 SSE。原生语音合成与转写结果仅支持北京 `dashscope-result-bj.oss-cn-beijing.aliyuncs.com` 的已识别路径。未验证实际返回的域名和路径。
+
+异步录音可改用 `paraformer-v2`。每次限一个公网 URL、音轨 0、2 GB 和 12 小时，预扣 43200 秒。查询时将 TASK_ID 换成 `output.task_id`，成功后读取 `output.results[0].transcripts[0].text`。两层均按百炼任务的 `usage.duration` 秒数向上取整结算。`content_duration_in_milliseconds` 仅描述语音内容。即使转写只有 3720 毫秒，任务用量为 12 秒时两层均计 12 秒。缺少有效任务时长时不按内容时长估算。失败退回预扣。只允许北京结果主机和已识别的签名路径，禁用回调和自定义鉴权头覆盖。其他地域、地址变化或过期可能导致下载失败。请保留宿主 SSRF 防护。新加坡价格与北京不同，Paraformer-v2 仅列北京。
+
+宿主 v1 只向展示层提供持久化快照，轮询状态保持私有。批量轮询将核验过的任务时长与过滤后的转写一起保存。两层网关均需更新插件。轮询模式对全插件生效，同一渠道有多个待处理任务时，百炼渠道需支持 `GET /compatible-mode/v1/models`，网关或中转需支持 `GET /v1/models`。每轮最多额外读取四次，含签名下载，任务较多时可能多等几轮。单次转写结果下载上限为 4 MiB。
+
+```http
+POST /v1/audio/speech
+
+{"model":"qwen-audio-3.0-tts-flash","input":"你好","voice":"longanhuan_v3.1","response_format":"mp3"}
+```
+
+```http
+POST /byaiden_bailian/api/v1/services/audio/tts/SpeechSynthesizer
+
+{"model":"qwen-audio-3.0-tts-flash","input":{"text":"你好","voice":"longanhuan_v3.1","format":"wav","sample_rate":24000}}
+```
+
+```http
+POST /byaiden_bailian/api/v1/services/aigc/multimodal-generation/generation
+
+{"model":"qwen-audio-3.0-asr-flash","input":{"messages":[{"role":"user","content":[{"type":"input_audio","input_audio":{"data":"https://media.example.org/sample.wav"}}]}]},"parameters":{"format":"wav","sample_rate":"16000"}}
+```
+
+```http
+POST /byaiden_bailian/api/v1/services/audio/asr/transcription
+
+{"model":"fun-asr","input":{"file_urls":["https://media.example.org/sample.wav"]},"parameters":{"channel_id":[0]}}
+```
+
+```http
+GET /byaiden_bailian/api/v1/tasks/TASK_ID
+```
+
+[TTS](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-http-api) · [Fun-ASR](https://help.aliyun.com/zh/model-studio/fun-asr-recorded-speech-recognition-http-api) · [Paraformer](https://help.aliyun.com/zh/model-studio/paraformer-recorded-speech-recognition-restful-api) · [Qwen ASR](https://help.aliyun.com/zh/model-studio/qwen-audio-asr-http-api) · [Limits](https://help.aliyun.com/zh/model-studio/non-realtime-speech-recognition-user-guide) · [Lifecycle](https://help.aliyun.com/zh/model-studio/model-depreciation)
+
+[qwen-audio-3.0-tts-plus](https://help.aliyun.com/zh/model-studio/qwen-audio-3.0-tts-plus) · [qwen-audio-3.0-tts-flash](https://help.aliyun.com/zh/model-studio/qwen-audio-3.0-tts-flash) · [qwen-audio-3.0-asr-flash](https://help.aliyun.com/zh/model-studio/qwen-audio-3.0-asr-flash) · [fun-asr](https://help.aliyun.com/zh/model-studio/fun-asr) · [paraformer-v2](https://help.aliyun.com/zh/model-studio/paraformer-v2)
 
 两层网关：另一个 new-api 通过普通 OpenAI 渠道转发到本网关时，只有本网关能看到分辨率和是否有声。外层网关用 Sora 协议处理 `/v1/videos`，视频只能按秒定价：外层用 `tier("base", u("seconds") * X)`，X 取该模型最贵分辨率的单价（`wan2.6-i2v-flash` 取有声价格）；图片按张定价（`tier("base", fixed(X)) * image_count`）。按分辨率区分的价格请设在本网关。
 

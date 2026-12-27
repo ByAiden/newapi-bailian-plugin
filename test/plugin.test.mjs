@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 
 const plugin = await import("../plugin.js");
 const {
-  meta, PLUGIN_KEY, MODEL_IDS, DEFAULT_MODEL_IDS, TEXT_MODELS, EMBEDDING_MODELS, IMAGE_MODELS, VIDEO_MODELS, TTS_MODELS, ASR_MODELS,
+  meta, PLUGIN_KEY, MODEL_IDS, AUDIO_TASKS, DEFAULT_MODEL_IDS, TEXT_MODELS, EMBEDDING_MODELS, IMAGE_MODELS, VIDEO_MODELS, TTS_MODELS, ASR_MODELS,
   buildSubmitRequest, parseSubmitResponse, extractUsage, extractUsageOnSubmit, extractUsageOnComplete, buildQueryRequest,
   parseTaskResult, listArtifacts, buildContentRequest, native, protocols, convertRequest, convertResponse, convertStreamEvent,
   checkKey, videoSize, modelListReply, servedModel, prepareRequest, upstreamType, relayTranscriptionReply,
@@ -50,7 +50,7 @@ function videoDecode(body, model) {
   return protocols.openai_video.decodeRequest(deepFreeze({ model: model || body.model, body: { kind: "json", value: body } }));
 }
 
-const TASK_MODELS = Object.keys(IMAGE_MODELS).concat(Object.keys(VIDEO_MODELS));
+const TASK_MODELS = Object.keys(IMAGE_MODELS).concat(Object.keys(VIDEO_MODELS), AUDIO_TASKS);
 
 // --- manifest ---------------------------------------------------------------
 
@@ -77,7 +77,7 @@ test("manifest identity and hosts", () => {
   assert.equal(meta.author.url, "https://github.com/" + meta.author.name);
   assert.equal(meta.baseUrl, BASE);
   assert.equal(meta.baseUrl, "https://dashscope.aliyuncs.com");
-  assert.deepEqual(meta.allowedHosts, ["dashscope-intl.aliyuncs.com"]);
+  assert.deepEqual(meta.allowedHosts, ["dashscope-intl.aliyuncs.com", "dashscope-result-bj.oss-cn-beijing.aliyuncs.com"]);
   const changelog = readFileSync(new URL("../CHANGELOG.md", import.meta.url), "utf8");
   assert.match(changelog, new RegExp("version: \"?" + meta.version.replace(/\./g, "\\.") + "\"?"));
   assert.match(changelog, new RegExp("plugin: \"?" + meta.key + "\"?"));
@@ -107,7 +107,7 @@ test("routes and protocols are scoped to the task models", () => {
   assert.deepEqual(meta.protocols.find((p) => p.name === "openai_video").models.slice().sort(), video);
   const byPath = Object.fromEntries(meta.routes.map((r) => [r.path, r]));
   const sync = byPath["/api/v1/services/aigc/multimodal-generation/generation"];
-  assert.deepEqual(sync.models.slice().sort(), image.filter((m) => !family(["wan25t", "wan25e"]).includes(m)));
+  assert.deepEqual(sync.models.slice().sort(), image.filter((m) => !family(["wan25t", "wan25e"]).includes(m)).concat("qwen-audio-3.0-asr-flash-native", "qwen-audio-3.0-asr-flash").sort());
   assert.equal(sync.retainResult, false);
   assert.equal(sync.decode, "createImage");
   assert.deepEqual(byPath["/api/v1/services/aigc/image-generation/generation"].models.slice().sort(), family(["wan26i", "wan26t"]));
@@ -795,7 +795,7 @@ test("model fetch keeps served and chat models and drops ones without a route", 
     "qwen-audio-3.0-realtime-plus", "decision-model-preview", "wan2.2-t2v-plus", "qwen3-vl-plus", "text-embedding-v3",
   ].map((id) => ({ id, object: "model" })) });
   const out = convertResponse({ path: "/v1/models", state: null }, { status: 200, body });
-  assert.deepEqual(out.body.data.map((m) => m.id), ["qwen3.8-max", "auto", "glm-5.3", "wan2.7-image", "wan3.0-video", "qwen-audio-3.0-tts-plus", "qwen3-vl-plus", "text-embedding-v3"]);
+  assert.deepEqual(out.body.data.map((m) => m.id), ["qwen3.8-max", "auto", "glm-5.3", "wan2.7-image", "wan3.0-video", "qwen-audio-3.0-tts-plus", "qwen3-vl-plus", "text-embedding-v3", "qwen-audio-3.0-tts-plus-native"]);
   assert.equal(servedModel("qwen-plus"), true);
 });
 
@@ -811,7 +811,7 @@ test("a pay-as-you-go model list keeps the image models this plugin serves", () 
   const task = Object.keys(IMAGE_MODELS).concat(Object.keys(VIDEO_MODELS)).filter((m) => !(VIDEO_MODELS[m] || {}).region);
   const payg = convertResponse({ path: "/v1/models", state: null, baseUrl: PAYG }, { status: 200, body }).body.data.map((m) => m.id);
   assert.deepEqual(payg.slice(0, listed.length), listed);
-  assert.deepEqual(payg.slice().sort(), Array.from(new Set(listed.concat(task))).sort());
+  assert.deepEqual(payg.slice().sort(), Array.from(new Set(listed.concat(task,TTS_MODELS,ASR_MODELS,AUDIO_TASKS))).sort());
   assert.ok(!payg.includes("happywan-prime-us"), "region-only models are left out on the DashScope hosts");
   assert.ok(payg.includes("happywan") && payg.includes("happywan-prime"));
   const other = convertResponse({ path: "/v1/models", state: null, baseUrl: "https://ws1.cn-beijing.maas.aliyuncs.com/" }, { status: 200, body }).body.data;
@@ -820,7 +820,7 @@ test("a pay-as-you-go model list keeps the image models this plugin serves", () 
   assert.equal(first.state.payg, true);
   assert.equal(first.next.path, "/compatible-mode/v1/models?after=a");
   const last = modelListReply({ status: 200, body: JSON.stringify({ data: [], has_more: false }) }, first.state);
-  assert.equal(last.body.data.length, 1 + task.length, "the host decision survives paging");
+  assert.equal(last.body.data.length, 1 + task.length + TTS_MODELS.length + ASR_MODELS.length + AUDIO_TASKS.length, "the host decision survives paging");
 });
 
 test("model fetch follows pages and reports failures", () => {
