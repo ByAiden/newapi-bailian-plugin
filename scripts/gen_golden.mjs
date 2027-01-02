@@ -188,5 +188,15 @@ for (const model of ["fun-asr", "paraformer-v2"]) {
   add(model + " gateway poll", "parseBatchResult", [{ tasks: [{ ...ctx, upstream: { kind: "new_api" } }] }, presented, { status: 200 }]);
   addError(model + " rejects extra files", "buildSubmitRequest", [drv({ model, input: { file_urls: ["a", "b"] } })]);
 }
+const q35 = { model: "qwen-image-3.5", input: { messages: [{ role: "user", content: [{ text: "leaf" }] }] }, parameters: { force_rgba: true } };
+add("workspace catalog", "convertResponse", [{baseUrl:"https://ws1.cn-beijing.maas.aliyuncs.com",path:"/v1/models"},{status:200,body:'{"data":[]}'}]);
+add("transparent sync", "buildSubmitRequest", [drv({...q35, mode:"sync"})]);
+add("image task", "buildSubmitRequest", [drv(q35)]);
+addError("continuous edit needs input", "buildSubmitRequest", [drv({...q35, parameters:{consistent_edit:true}})]);
+add("image reservation", "extractUsage", [drv(q35)]);
+for (const task_status of ["SUCCEEDED", "FAILED", "OTHER"]) {
+  const body = {output:{task_status,choices:[{message:{content:[{image:"https://example.org/image.png"}]}}]},usage:{input_image_count:0,output_image_count:1,output_image_type:"qima_output_1k"}};
+  add("image poll " + task_status, "parseBatchResult", [{tasks:[{model:q35.model,taskId:"image"}]},body,{status:200}]);
+}
 writeFileSync(repo + "/test/golden.json", JSON.stringify({ unixNow: 1794880000, cases }, null, 2) + "\n");
 console.log("cases:", cases.length);

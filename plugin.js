@@ -29,7 +29,7 @@ export const meta = {
   "apiVersion": 1,
   "key": "byaiden_bailian",
   "name": { "en": "Alibaba Cloud Bailian", "zh": "阿里云百炼" },
-  "version": "1.6.0",
+  "version": "1.7.0",
   "author": { "name": "ByAiden", "url": "https://github.com/ByAiden" },
   "description": { "en": "Alibaba Cloud Bailian text, image, video and speech models on one channel", "zh": "一个渠道接入阿里云百炼文本、图片、视频与语音模型" },
   "icon": "Bailian.Color",
@@ -95,7 +95,8 @@ export const meta = {
     "qwen-audio-3.0-tts-plus",
     "qwen-audio-3.0-tts-flash",
     "qwen-audio-3.0-asr-flash",
-    "qwen-audio-3.0-tts-plus-native", "qwen-audio-3.0-tts-flash-native", "qwen-audio-3.0-asr-flash-native", "fun-asr", "paraformer-v2"
+    "qwen-audio-3.0-tts-plus-native", "qwen-audio-3.0-tts-flash-native", "qwen-audio-3.0-asr-flash-native", "fun-asr", "paraformer-v2",
+    "qwen4-35b-a3b", "qwen-image-3.5"
   ],
   "fetchMode": "batch",
   "usageProfiles": [
@@ -131,7 +132,7 @@ export const meta = {
       ]
     },
     {
-      "models": ["qwen-image-3.0-pro", "qwen-image-3.0"],
+      "models": ["qwen-image-3.0-pro", "qwen-image-3.0", "qwen-image-3.5"],
       "schema": {
         "image_count": {
           "type": "number",
@@ -298,7 +299,7 @@ export const meta = {
         "wan2.7-image-pro",
         "wan2.7-image",
         "wan2.6-image",
-        "wan2.6-t2i"
+        "wan2.6-t2i", "qwen-image-3.5"
       ],
       "decode": "createImage",
       "render": "imageCreated",
@@ -308,7 +309,7 @@ export const meta = {
       "method": "POST",
       "path": "/api/v1/services/aigc/image-generation/generation",
       "type": "submit",
-      "models": ["wan2.6-image", "wan2.6-t2i"],
+      "models": ["wan2.6-image", "wan2.6-t2i", "qwen-image-3.5"],
       "decode": "createImageTask",
       "render": "taskCreated"
     },
@@ -376,7 +377,7 @@ export const meta = {
         "wan2.6-image",
         "wan2.6-t2i",
         "wan2.5-t2i-preview",
-        "wan2.5-i2i-preview"
+        "wan2.5-i2i-preview", "qwen-image-3.5"
       ]
     },
     {
@@ -459,7 +460,7 @@ export const TEXT_MODELS = [
   "qwen4-max", "qwen4-max-preview", "qwen3.8-max", "qwen3.8-flash", "qwen3.7-max", "qwen3.7-plus",
   "qwen3.6-plus", "qwen3.6-flash", "deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "deepseek-v4-pro",
   "deepseek-v4-pro-0813", "deepseek-v4-flash-0731", "glm-5.3", "glm-5.2", "glm-5.1", "glm-5",
-  "kimi-k2.7-code", "kimi-k2.6", "kimi-k2.5",
+  "kimi-k2.7-code", "kimi-k2.6", "kimi-k2.5", "qwen4-35b-a3b",
 ];
 export const EMBEDDING_MODELS = ["text-embedding-v4"];
 
@@ -490,6 +491,7 @@ export const IMAGE_MODELS = {
   "wan2.6-t2i": { family: "wan26t", maxN: 4, maxInput: 0 },
   "wan2.5-t2i-preview": { family: "wan25t", maxN: 4, maxInput: 0 },
   "wan2.5-i2i-preview": { family: "wan25e", maxN: 4, minInput: 1, maxInput: 3 },
+  "qwen-image-3.5": { family: "qwen3", maxN: 6, maxInput: 10, continuous: true },
 };
 
 const RATIOS_5 = ["16:9", "9:16", "1:1", "4:3", "3:4"];
@@ -535,7 +537,7 @@ export const MODEL_IDS = [].concat(TEXT_MODELS, EMBEDDING_MODELS, Object.keys(IM
 // path unchanged and is billed by the host from the reply's usage, exactly as on
 // an ordinary OpenAI channel. They still come back from Fetch models and the
 // route serves any model name added to the channel.
-export const DEFAULT_MODEL_IDS = [].concat(TEXT_MODELS, Object.keys(IMAGE_MODELS), Object.keys(VIDEO_MODELS), TTS_MODELS, ASR_MODELS, AUDIO_TASKS);
+export const DEFAULT_MODEL_IDS = MODEL_IDS.filter(id => !EMBEDDING_MODELS.includes(id) && id !== "qwen4-35b-a3b" && id !== "qwen-image-3.5").concat("qwen4-35b-a3b", "qwen-image-3.5");
 
 const SPEECH_PATH = "/v1/audio/speech";
 const MODELS_PATH = "/v1/models";
@@ -571,19 +573,25 @@ export function modelListReply(response, state, baseUrl) {
   const ids = isObject(state) && Array.isArray(state.ids) ? state.ids.slice() : [];
   const pages = (isObject(state) && Number.isInteger(state.pages) ? state.pages : 0) + 1;
   const payg = isObject(state) && typeof state.payg === "boolean" ? state.payg : payAsYouGoHost(baseUrl);
+  const workspace = /^https?:\/\/[a-z0-9-]+\.([a-z0-9-]+)\.maas\.aliyuncs\.com(?::\d+)?\/*$/i.exec(baseUrl || "");
+  const region = (state && state.region) || (workspace ? workspace[1].toLowerCase() : payg ? (/dashscope-intl/i.test(baseUrl) ? "ap-southeast-1" : "cn-beijing") : "");
   for (const item of parsed.data) {
     const id = isObject(item) && typeof item.id === "string" ? item.id.trim() : "";
     if (id && servedModel(id) && ids.indexOf(id) < 0) ids.push(id);
   }
   const last = typeof parsed.last_id === "string" ? parsed.last_id : "";
   if (parsed.has_more === true && last && pages < MODEL_LIST_MAX_PAGES) {
-    return { next: { method: "GET", path: MODEL_LIST_PATH + "?after=" + encodeURIComponent(last) }, state: { kind: "models", ids: ids, pages: pages, payg: payg } };
+    return { next: { method: "GET", path: MODEL_LIST_PATH + "?after=" + encodeURIComponent(last) }, state: { kind: "models", ids: ids, pages: pages, payg: payg, region: region } };
   }
-  if (payg) for (const id of Object.keys(IMAGE_MODELS).concat(Object.keys(VIDEO_MODELS))) if (ids.indexOf(id) < 0 && regionServes(id)) ids.push(id);
-  const intl = /^https?:\/\/dashscope-intl\./i.test(baseUrl || "");
-  for (const id of TTS_MODELS.concat(ASR_MODELS, AUDIO_TASKS)) {
-    if (ids.includes(id) || (intl && ["fun-asr", "paraformer-v2"].includes(id))) continue;
-    if (payg || (id.endsWith("-native") && ids.includes(id.slice(0, -7)))) ids.push(id);
+  // Preserve the previous catalog prefix, including derived audio names.
+  if (!payg) for (const id of AUDIO_TASKS) {
+    if (id.endsWith("-native") && ids.includes(id.slice(0, -7)) && !ids.includes(id)) ids.push(id);
+  }
+  if (region) for (const id of DEFAULT_MODEL_IDS) {
+    if (ids.includes(id) || (TEXT_MODELS.includes(id) && id !== "qwen4-35b-a3b")) continue;
+    if (!regionServes(id) && VIDEO_MODELS[id].region !== region) continue;
+    if (region !== "cn-beijing" && ["fun-asr", "paraformer-v2"].includes(id)) continue;
+    ids.push(id);
   }
   return { body: { object: "list", data: ids.map(function (id) { return { id: id, object: "model", owned_by: "bailian" }; }) }, contentType: "application/json" };
 }
@@ -737,7 +745,7 @@ const IMAGE_PARAMS = {
   wan25t: ["n", "size", "negative_prompt", "prompt_extend", "watermark", "seed"],
   wan25e: ["n", "size", "negative_prompt", "prompt_extend", "watermark", "seed"],
 };
-const BOOLEAN_PARAMS = ["prompt_extend", "watermark", "enable_sequential", "thinking_mode", "enable_thinking"];
+const BOOLEAN_PARAMS = ["consistent_edit", "force_rgba", "prompt_extend", "watermark", "enable_sequential", "thinking_mode", "enable_thinking"];
 
 // Pixel-area bounds (as square sides), the widest aspect ratio, and the size presets per family.
 // Wan 2.6 / 2.5 text to image document 1280*1280 to 1440*1440 but list presets such as
@@ -763,7 +771,20 @@ function parseSize(size) {
   return { width: width, height: height, pixels: width * height };
 }
 
+function validateReference(image) {
+  const limit = 10485760;
+  if (isFileRef(image)) {
+    if (!/^image\/(?:jpe?g|png|bmp|tiff|webp|gif)$/i.test(image.mimeType)) fail("unsupported image type");
+    image.maxBytes = limit;
+    return;
+  }
+  if (/^https?:\/\/[^\s/]+/i.test(image)) return;
+  const data = /^data:image\/(?:jpe?g|png|bmp|tiff|webp|gif);base64,([a-z0-9+/]+={0,2})$/i.exec(image);
+  if (!data || data[1].replace(/=+$/, "").length * 3 >= (limit + 1) * 4) fail("invalid reference image or over 10 MB");
+}
+
 function imageService(profile, req) {
+  if (profile.continuous && req.mode !== "sync") return { path: SERVICE.imageGeneration, asynchronous: true };
   if (profile.family === "wan25t") return { path: SERVICE.text2image, asynchronous: true };
   if (profile.family === "wan25e") return { path: SERVICE.image2image, asynchronous: true };
   if ((profile.family === "wan26i" || profile.family === "wan26t") && req.mode === "async") return { path: SERVICE.imageGeneration, asynchronous: true };
@@ -780,7 +801,7 @@ export function buildImageBody(ctx) {
   const req = ctx.requestBody || {};
   const input = clone(objectValue(req.input, "input"));
   const rawParameters = objectValue(req.parameters, "parameters");
-  const allowed = IMAGE_PARAMS[family];
+  const allowed = profile.continuous ? ["response_format", "consistent_edit", "force_rgba"].concat(IMAGE_PARAMS.qwen21) : IMAGE_PARAMS[family];
   const parameters = {};
   for (const key of Object.keys(rawParameters)) {
     if (!allowed.includes(key)) fail("parameters." + key + " is not supported by " + model);
@@ -826,7 +847,7 @@ export function buildImageBody(ctx) {
   if (parameters.negative_prompt !== undefined && typeof parameters.negative_prompt !== "string") fail("negative_prompt must be a string");
   if (parameters.prompt_extend_mode !== undefined) {
     if (parameters.prompt_extend_mode !== "direct" && parameters.prompt_extend_mode !== "agent") fail("prompt_extend_mode must be direct or agent");
-    if (parameters.prompt_extend_mode === "agent" && images.length) fail("prompt_extend_mode agent only supports text to image");
+    if (parameters.prompt_extend_mode === "agent" && images.length && !profile.continuous) fail("prompt_extend_mode agent only supports text to image");
   }
   // Z-Image takes no n and is priced by prompt rewriting, so its default is sent.
   if (family === "zimage") {
@@ -854,6 +875,23 @@ export function buildImageBody(ctx) {
   }
 
   const service = imageService(profile, req);
+  if (profile.continuous) {
+    if (parameters.consistent_edit && !images.length) fail("consistent_edit requires a reference image");
+    if (parameters.consistent_edit && parameters.force_rgba) fail("consistent_edit and force_rgba are mutually exclusive");
+    if (Object.keys(messages[0]).some(k => !["role", "content"].includes(k))) fail("unsupported message field");
+    for (const part of messages[0].content) {
+      if (Object.keys(part).length !== 1) fail("send text and images separately");
+      if (part.image !== undefined) validateReference(part.image);
+    }
+    if (service.asynchronous) {
+      if (parameters.response_format !== undefined && parameters.response_format !== "url") fail("asynchronous output requires url");
+      delete parameters.response_format;
+    } else {
+      if (parameters.response_format !== undefined && parameters.response_format !== "b64_json") fail("use b64_json for synchronous output");
+      if (parameters.n !== 1) fail("use image-generation for multiple outputs");
+      parameters.response_format = "b64_json";
+    }
+  }
   let body;
   if (family === "wan25t" || family === "wan25e") {
     // The legacy image-synthesis services take a prompt and an images list.
@@ -910,6 +948,16 @@ export function imageOutputs(body) {
 // Completion facts: usage.image_count (Wan, Qwen 2.x, Z-Image) or the Qwen-Image 3.0
 // output/input counts, else the delivered images. Invalid counts keep the
 // reservation instead of guessing. Z-Image's prompt_extend fact stays as reserved.
+function cleanUsage(body, count) {
+  const u = body.usage || {};
+  const usage = { output_image_count: count };
+  if (Number.isInteger(u.input_image_count) && u.input_image_count >= 0 && u.input_image_count <= 10) usage.input_image_count = u.input_image_count;
+  if (["qima_output_1k", "qima_output_2k"].includes(u.output_image_type)) usage.output_image_type = u.output_image_type;
+  for (const key of ["output_width", "output_height"]) if (Number.isSafeInteger(u[key]) && u[key] > 0) usage[key] = u[key];
+  if (["qima_input_1k", "qima_input_2k"].includes(u.input_image_type)) usage.input_image_type = u.input_image_type;
+  return usage;
+}
+
 function imageUsage(ctx, body) {
   const usage = (isObject(body) && isObject(body.usage)) ? body.usage : {};
   const images = imageOutputs(body);
@@ -924,7 +972,7 @@ function imageUsage(ctx, body) {
   const facts = { image_count: count };
   if ((imageProfile(ctx) || {}).family === "qwen3") {
     if (usage.output_image_type === "qima_output_1k" || usage.output_image_type === "qima_output_2k") facts.output_image_type = usage.output_image_type;
-    if (Number.isInteger(usage.input_image_count) && usage.input_image_count >= 0 && usage.input_image_count <= 3) facts.input_image_count = usage.input_image_count;
+    if (Number.isInteger(usage.input_image_count) && usage.input_image_count >= 0 && usage.input_image_count <= imageProfile(ctx).maxInput) facts.input_image_count = usage.input_image_count;
   }
   return facts;
 }
@@ -1317,6 +1365,20 @@ export function buildSubmitRequest(ctx) {
 }
 
 export function parseSubmitResponse(ctx, resp) {
+  if ((imageProfile(ctx) || {}).continuous) {
+    const body = resp.body || {};
+    if (asyncImage(ctx)) {
+      const out = body.output || {};
+      if (body.code || body.error || out.code || !["PENDING", "RUNNING", "SUCCEEDED"].includes(out.task_status) ||
+          typeof out.task_id !== "string" || !/^[a-zA-Z0-9_-]+$/.test(out.task_id)) fail("image submission failed");
+      return { taskId: out.task_id, taskData: { imageTask: true, output: { task_status: "PENDING" } } };
+    }
+    const images = imageOutputs(body);
+    if (body.code || body.error || (body.output || {}).code || !ctx.publicTaskId || images.length !== 1 ||
+        !/^data:image\/png;base64,[a-z0-9+/]+={0,2}$/i.test(images[0])) fail("image generation failed");
+    const taskData = { output: { choices: [{ message: { role: "assistant", content: [{ image: images[0] }] } }] }, usage: cleanUsage(body, 1) };
+    return { taskId: ctx.publicTaskId, taskData: taskData, immediate: { status: "SUCCESS", progress: "100%" } };
+  }
   if (audioKind(ctx)) return audioSubmit(ctx, resp.body || {});
   const body = (resp && resp.body) || {};
   if (viaRelay(ctx) && happyWan(ctx)) {
@@ -1520,6 +1582,7 @@ export function buildBatchQueryRequest(ctx, tasks) {
 
 function pollItem(task, body, budget) {
   const result = parseTaskResult(task, body);
+  if ((imageProfile(task) || {}).continuous) return result;
   if (audioKind(task) !== "recording") return Object.assign({ data: body }, result);
   const pending = { output: { task_status: result.status === "QUEUED" ? "PENDING" : "RUNNING" } };
   const failed = { status: "FAILURE", reason: "recording recognition failed", data: { output: { task_status: "FAILED" } } };
@@ -1572,7 +1635,27 @@ export function parseBatchResult(ctx, body, response) {
   return items;
 }
 
+function imageTaskResult(ctx, body) {
+  const out = (body && body.output) || {};
+  const status = out.task_status;
+  const data = { imageTask: true, output: { task_status: "RUNNING" } };
+  const failed = { status: "FAILURE", reason: "image generation failed", data: { imageTask: true, output: { task_status: "FAILED" } } };
+  if (!body || body.code || out.code || ["FAILED", "CANCELED", "CANCELLED"].includes(status)) return failed;
+  if (status === "PENDING" || status === "RUNNING") {
+    data.output.task_status = status;
+    return { status: status === "PENDING" ? "QUEUED" : "IN_PROGRESS", data: data };
+  }
+  if (status !== "SUCCEEDED") return { status: "UNKNOWN", data: data };
+  const urls = viaGateway(ctx) ? [] : imageOutputs({ output: { choices: out.choices } });
+  const count = viaGateway(ctx) ? (body.usage || {}).output_image_count : urls.length;
+  if (!Number.isInteger(count) || count < 1 || count > 6 || urls.some(url => !/^https?:\/\/[^\s/]+\//i.test(url))) return failed;
+  data.output.task_status = status;
+  data.usage = cleanUsage(body, count);
+  return { status: "SUCCESS", progress: "100%", data: data, state: { images: urls } };
+}
+
 export function parseTaskResult(ctx, body) {
+  if ((imageProfile(ctx) || {}).continuous) return imageTaskResult(ctx, body);
   if (audioKind(ctx) === "recording") return recordingResult(ctx, body);
   if (relayVideoObject(body)) {
     const statuses = { queued: "QUEUED", in_progress: "IN_PROGRESS", completed: "SUCCESS", failed: "FAILURE" };
@@ -1616,6 +1699,11 @@ function vendorFailure(output) {
 
 export function listArtifacts(task) {
   if (!task || task.status !== "SUCCESS") return [];
+  if (task.data && task.data.imageTask) {
+    const count = (task.data.usage || {}).output_image_count;
+    if (!Number.isInteger(count) || count < 1 || count > 6) return [];
+    return Array.from({ length: count }, (_, i) => ({ key: "image-" + (i + 1), type: "image", mimeType: "image/png" }));
+  }
   if (task.data && task.data.speech === true) return [{ key: "audio", type: "audio" }];
   if (relayVideoObject(task.data)) return [{ key: "video", type: "video", mimeType: "video/mp4" }];
   if (!videoUrl(task.data)) return [];
@@ -1631,6 +1719,16 @@ export function listArtifacts(task) {
 // Through another New API gateway the fresh reply carries that gateway's own
 // signed download link.
 export function buildContentRequest(ctx) {
+  if (ctx.data && ctx.data.imageTask) {
+    if (!/^image-[1-6]$/.test(ctx.artifactKey)) fail("artifact_not_found");
+    const index = Number(ctx.artifactKey.slice(6)) - 1;
+    if (!(index < (ctx.data.usage || {}).output_image_count)) fail("artifact_not_found");
+    if (!viaGateway(ctx)) {
+      const url = ctx.state && ctx.state.images && ctx.state.images[index];
+      if (!url) fail("artifact_not_found");
+      return { url: url, method: (ctx.clientRequest || {}).method || "GET", credentialless: true };
+    }
+  }
   if (!viaGateway(ctx) && ctx.artifactKey === "audio") {
     const url = ctx.state && ctx.state.audioUrl;
     if (!signedSpeech(url)) fail("artifact_not_found");
@@ -1834,7 +1932,7 @@ export const native = {
   createImage: function (ctx) {
     if (ASR_MODELS.includes(jsonBody(ctx).model)) return audioIntent(ctx, "recognition");
     if (trimmed(headerValue(ctx.requestHeaders, "X-DashScope-Sse")) === "enable") fail("streaming image output is not supported");
-    return nativeImage(ctx, "");
+    return nativeImage(ctx, jsonBody(ctx).model === "qwen-image-3.5" ? "sync" : "");
   },
   // image-generation: the same body as a Bailian async task.
   createImageTask: function (ctx) {
@@ -1882,6 +1980,17 @@ export const native = {
   taskStatus: function (ctx, task) {
     if (task.data && task.data.speech === true) return speechView(ctx, task);
     const snapshot = task.data || {};
+    if (snapshot.imageTask) {
+      const view = taskCreated(ctx, task);
+      if (task.status === "FAILURE") view.output.task_status = "FAILED";
+      if (task.status === "SUCCESS" && snapshot.usage) {
+        view.usage = snapshot.usage;
+        const content = listArtifacts(task).map(a => ({ image: ((ctx.artifacts || {})[a.key] || {}).url ||
+          "/v1/tasks/" + encodeURIComponent(task.task_id) + "/artifacts/" + a.key + "/content" }));
+        view.output.choices = [{ message: { role: "assistant", content: content } }];
+      }
+      return view;
+    }
     if (["FAILED", "CANCELED", "CANCELLED"].includes((snapshot.output || {}).task_status)) return { request_id: task.task_id, output: { task_id: task.task_id, task_status: "FAILED" } };
     const results = (snapshot.output || {}).results;
     if (snapshot.transcripts || snapshot.file_url || (Array.isArray(results) && results.some(function (r) {
@@ -1952,7 +2061,7 @@ function multipartFields(body, numeric, booleans) {
   return req;
 }
 
-const OPENAI_IMAGE_PASSTHROUGH = ["n", "size", "negative_prompt", "prompt_extend", "prompt_extend_mode", "enable_thinking", "watermark", "seed", "enable_sequential", "thinking_mode", "bbox_list", "color_palette"];
+const OPENAI_IMAGE_PASSTHROUGH = ["consistent_edit", "force_rgba", "n", "size", "negative_prompt", "prompt_extend", "prompt_extend_mode", "enable_thinking", "watermark", "seed", "enable_sequential", "thinking_mode", "bbox_list", "color_palette"];
 const OPENAI_IMAGE_FIELDS = ["model", "prompt", "response_format", "image", "images", "mask", "stream", "user", "parameters"].concat(OPENAI_IMAGE_PASSTHROUGH);
 
 const OPENAI_VIDEO_FIELDS = ["model", "prompt", "seconds", "duration", "size", "resolution", "ratio", "input_reference", "image", "images", "metadata", "watermark", "seed", "prompt_extend", "audio", "audio_url", "shot_type", "negative_prompt", "media", "user", "reference_task_type", "return_last_frame", "output_format"];
@@ -1970,7 +2079,7 @@ export const protocols = {
         if (!isObject(ctx.body.value)) fail("request body must be an object");
         req = ctx.body.value;
       } else if (ctx.body && ctx.body.kind === "multipart") {
-        req = multipartFields(ctx.body, ["n", "seed"], ["prompt_extend", "watermark", "enable_sequential", "thinking_mode", "enable_thinking", "stream"]);
+        req = multipartFields(ctx.body, ["n", "seed"], BOOLEAN_PARAMS.concat("stream"));
         for (const file of ctx.body.files || []) {
           if (file.field === "mask") fail("mask images are not supported");
           if (!/^image(\[\d*\])?$/.test(file.field)) fail("unsupported file field: " + file.field);
@@ -1983,6 +2092,11 @@ export const protocols = {
       if (req.mask !== undefined) fail("mask images are not supported");
       const prompt = typeof req.prompt === "string" ? req.prompt : "";
       if (!prompt.trim()) fail("prompt is required");
+      if ((imageProfile(ctx) || {}).continuous) {
+        if ([req.image, req.images].some(v => Array.isArray(v) && !v.length)) fail("empty image list");
+        if (req.response_format === "url") fail("use b64_json or the asynchronous task endpoint");
+        if ((ctx.body.files || []).some(f => f.size > 10485760)) fail("image exceeds 10 MB");
+      }
       const images = [];
       for (const image of [].concat(req.image === undefined ? [] : req.image, req.images === undefined ? [] : req.images)) {
         if (!isMediaInput(image, "image")) fail("image must be an HTTP(S) URL or a Base64 data URL");
@@ -1998,7 +2112,7 @@ export const protocols = {
         kind: "submit",
         model: model,
         action: images.length ? "image_to_image" : "text_to_image",
-        requestBody: { model: model, input: { messages: [{ role: "user", content: content }] }, parameters: parameters },
+        requestBody: { model: model, mode: "sync", input: { messages: [{ role: "user", content: content }] }, parameters: parameters },
       };
     },
     render: function (ctx, task) {

@@ -110,7 +110,7 @@ test("routes and protocols are scoped to the task models", () => {
   assert.deepEqual(sync.models.slice().sort(), image.filter((m) => !family(["wan25t", "wan25e"]).includes(m)).concat("qwen-audio-3.0-asr-flash-native", "qwen-audio-3.0-asr-flash").sort());
   assert.equal(sync.retainResult, false);
   assert.equal(sync.decode, "createImage");
-  assert.deepEqual(byPath["/api/v1/services/aigc/image-generation/generation"].models.slice().sort(), family(["wan26i", "wan26t"]));
+  assert.deepEqual(byPath["/api/v1/services/aigc/image-generation/generation"].models.slice().sort(), family(["wan26i", "wan26t"]).concat("qwen-image-3.5").sort());
   assert.deepEqual(byPath["/api/v1/services/aigc/text2image/image-synthesis"].models, ["wan2.5-t2i-preview"]);
   assert.deepEqual(byPath["/api/v1/services/aigc/image2image/image-synthesis"].models, ["wan2.5-i2i-preview"]);
   assert.deepEqual(byPath["/api/v1/services/aigc/video-generation/video-synthesis"].models.slice().sort(), video);
@@ -811,16 +811,29 @@ test("a pay-as-you-go model list keeps the image models this plugin serves", () 
   const task = Object.keys(IMAGE_MODELS).concat(Object.keys(VIDEO_MODELS)).filter((m) => !(VIDEO_MODELS[m] || {}).region);
   const payg = convertResponse({ path: "/v1/models", state: null, baseUrl: PAYG }, { status: 200, body }).body.data.map((m) => m.id);
   assert.deepEqual(payg.slice(0, listed.length), listed);
-  assert.deepEqual(payg.slice().sort(), Array.from(new Set(listed.concat(task,TTS_MODELS,ASR_MODELS,AUDIO_TASKS))).sort());
+  assert.deepEqual(payg.slice().sort(), Array.from(new Set(listed.concat(task,TTS_MODELS,ASR_MODELS,AUDIO_TASKS,"qwen4-35b-a3b"))).sort());
   assert.ok(!payg.includes("happywan-prime-us"), "region-only models are left out on the DashScope hosts");
   assert.ok(payg.includes("happywan") && payg.includes("happywan-prime"));
   const other = convertResponse({ path: "/v1/models", state: null, baseUrl: "https://ws1.cn-beijing.maas.aliyuncs.com/" }, { status: 200, body }).body.data;
-  assert.deepEqual(other.map((m) => m.id), listed, "other hosts list only what Bailian returns");
+  assert.deepEqual(other.map((m) => m.id), payg, "Beijing workspace fills missing entries");
   const first = convertResponse({ path: "/v1/models", state: null, baseUrl: PAYG }, { status: 200, body: JSON.stringify({ data: [{ id: "qwen3.8-max" }], has_more: true, last_id: "a" }) });
   assert.equal(first.state.payg, true);
   assert.equal(first.next.path, "/compatible-mode/v1/models?after=a");
   const last = modelListReply({ status: 200, body: JSON.stringify({ data: [], has_more: false }) }, first.state);
-  assert.equal(last.body.data.length, 1 + task.length + TTS_MODELS.length + ASR_MODELS.length + AUDIO_TASKS.length, "the host decision survives paging");
+  assert.equal(last.body.data.length, 2 + task.length + TTS_MODELS.length + ASR_MODELS.length + AUDIO_TASKS.length, "the host decision survives paging");
+});
+
+test("declared qwen4 and HappyHorse models are appended after paginated catalog completion", () => {
+  const workspace = "https://ws1.cn-beijing.maas.aliyuncs.com";
+  const first = convertResponse({ path: "/v1/models", state: null, baseUrl: workspace }, { status: 200, body: JSON.stringify({ data: [{ id: "qwen3.8-max" }], has_more: true, last_id: "model-id-0" }) });
+  const second = modelListReply({ status: 200, body: JSON.stringify({ data: [{ id: "glm-5.3" }], has_more: false }) }, first.state);
+  const ids = second.body.data.map((item) => item.id);
+  assert.deepEqual(ids.slice(0, 2), ["qwen3.8-max", "glm-5.3"]);
+  assert.ok(ids.includes("qwen4-35b-a3b"));
+  assert.ok(ids.includes("happyhorse-1.1-t2v"));
+  assert.ok(ids.includes("happyhorse-1.1-i2v"));
+  assert.ok(ids.includes("happyhorse-1.1-r2v"));
+  assert.ok(!ids.includes("happywan-prime-us"), "US-only model stays out of a Beijing workspace");
 });
 
 test("model fetch follows pages and reports failures", () => {

@@ -11,7 +11,7 @@ translations:
 Serves Alibaba Cloud Bailian (Model Studio) text, image, video, speech and transcription models from ONE new-api channel with a Bailian API key.
 
 - Text: OpenAI chat completions, OpenAI Responses, Claude Messages and embeddings, passed through unchanged, streaming included.
-- Images: OpenAI images (generations and edits) and the DashScope image endpoints, for Qwen-Image 3.0, 2.1 and 2.0, Z-Image Turbo, and Wan 2.7, 2.6 and 2.5 image models.
+- Images: OpenAI images (generations and edits) and the DashScope image endpoints, for Qwen-Image 3.5 / 3.0, 2.1 and 2.0, Z-Image Turbo, and Wan 2.7, 2.6 and 2.5 image models.
 - Video: OpenAI videos and the DashScope video endpoints, for HappyWan (and Prime), Wan 3.0 (and Prime), Wan 2.7, 2.6 and 2.5, and HappyHorse 1.1.
 - Speech: OpenAI speech for Qwen-Audio TTS, answered with the audio file.
 - Transcription: OpenAI transcriptions for Qwen-Audio ASR.
@@ -21,7 +21,7 @@ Requires new-api v1.0.0-rc.50 or later (provider plugins with usage profiles). T
 
 ## Channel setup
 
-1. Install the plugin, then add ONE channel of type Task Plugin and bind it to this plugin. Selecting the plugin fills the channel model list with the text, image, video, speech and transcription models below; embedding models (`text-embedding-v4`) are not pre-filled, because an ordinary OpenAI channel serves them the same way: add them with Fetch models or by name. After saving the key, Fetch models combines the upstream list with the audio entries described below and every image and video model of this plugin except the US-only `happywan-prime-us` (Bailian's list leaves out video and the Wan 2.6 / 2.5 image models although the key can call them). Models without a route here, such as realtime speech, are left out.
+1. Install and bind the plugin to a Task Plugin channel. Select the plugin to fill defaults. Add embeddings manually or via Fetch models.
 2. Base URL and key. Use the address of the site your key belongs to; a key sent to the other site fails with an authentication error.
 
 | Site | Base URL | Key |
@@ -29,7 +29,7 @@ Requires new-api v1.0.0-rc.50 or later (provider plugins with usage profiles). T
 | Beijing (default) | `https://dashscope.aliyuncs.com` | Bailian API key, `sk-...` |
 | Singapore (international) | `https://dashscope-intl.aliyuncs.com` | Bailian API key of the international site |
 
-   A workspace address, `https://WORKSPACE_ID.REGION.maas.aliyuncs.com` (workspace ID from the Bailian console, region such as `cn-beijing` or `us-east-1`), also works with the same key: every path above is appended to it the same way. Fetch models then adds matching Qwen billing names to the upstream list, so add the video models by hand. Bailian's HappyWan documentation names only workspace addresses; the default DashScope host also ran HappyWan tasks in our tests (see HappyWan). `happywan-prime-us` belongs to US (Virginia) workspaces: use a `us-east-1` workspace address with a key of that workspace, and add the model by hand (Fetch models on the DashScope hosts leaves it out).
+   Use `https://WORKSPACE_ID.REGION.maas.aliyuncs.com` with a key from the same workspace and region. On pay-as-you-go and workspace hosts, Fetch models preserves first-seen order across pages and appends missing image, video and audio models plus `qwen4-35b-a3b`. Only Virginia (`us-east-1`) adds `happywan-prime-us`. Only Beijing adds `fun-asr` and `paraformer-v2`. Check regional availability and access separately.
 3. Models: see the tables below. For other text models (for example `qwen3-max` or `qwen-plus`), add the model name to the channel as it is, or publish your own name and map it in the channel model mapping (`{"my-model": "qwen-plus"}`). The text endpoints pass any model through. Image and video requests must use one of the image or video models below, or a name mapped to one.
 4. Default voice (channel setting): the Qwen-Audio voice used when a speech request names an OpenAI voice (`alloy`, `nova` and the others) or none. Default `longanhuan_v3.6`. See the Bailian voice list for the voices of each model.
 5. Upstream type (channel setting): `Bailian API` (default) for the DashScope hosts above, or `OpenAI-compatible relay` for a relay in front of Bailian (see OpenAI-compatible relay).
@@ -56,9 +56,9 @@ Not available on a relay, with an error before anything is sent or billed: video
 
 | Kind | Models |
 | --- | --- |
-| Text | `qwen4-max`, `qwen4-max-preview`, `qwen3.8-max`, `qwen3.8-flash`, `qwen3.7-max`, `qwen3.7-plus`, `qwen3.6-plus`, `qwen3.6-flash`, `deepseek-v4.1-flash`, `deepseek-v4.1-flash-1017`, `deepseek-v4-pro`, `deepseek-v4-pro-0813`, `deepseek-v4-flash-0731`, `glm-5.3`, `glm-5.2`, `glm-5.1`, `glm-5`, `kimi-k2.7-code`, `kimi-k2.6`, `kimi-k2.5`, and any other text model added to the channel by name |
+| Text | `qwen4-35b-a3b`, `qwen4-max`, `qwen4-35b-a3b`, `qwen4-max-preview`, `qwen3.8-max`, `qwen3.8-flash`, `qwen3.7-max`, `qwen3.7-plus`, `qwen3.6-plus`, `qwen3.6-flash`, `deepseek-v4.1-flash`, `deepseek-v4.1-flash-1017`, `deepseek-v4-pro`, `deepseek-v4-pro-0813`, `deepseek-v4-flash-0731`, `glm-5.3`, `glm-5.2`, `glm-5.1`, `glm-5`, `kimi-k2.7-code`, `kimi-k2.6`, `kimi-k2.5`, and any other text model added to the channel by name |
 | Embeddings | `text-embedding-v4` (not pre-filled; Fetch models lists it), or any other embedding model added by name |
-| Images | `qwen-image-3.0-pro`, `qwen-image-3.0`, `qwen-image-2.1-pro`, `qwen-image-2.0-pro`, `qwen-image-2.0-pro-2026-06-22`, `qwen-image-2.0-pro-2026-04-22`, `qwen-image-2.0-pro-2026-03-03`, `qwen-image-2.0`, `qwen-image-2.0-2026-03-03`, `z-image-turbo`, `wan2.7-image-pro`, `wan2.7-image`, `wan2.6-image`, `wan2.6-t2i`, `wan2.5-t2i-preview`, `wan2.5-i2i-preview` |
+| Images | `qwen-image-3.5`, `qwen-image-3.0-pro`, `qwen-image-3.0`, `qwen-image-2.1-pro`, `qwen-image-2.0-pro`, `qwen-image-2.0-pro-2026-06-22`, `qwen-image-2.0-pro-2026-04-22`, `qwen-image-2.0-pro-2026-03-03`, `qwen-image-2.0`, `qwen-image-2.0-2026-03-03`, `z-image-turbo`, `wan2.7-image-pro`, `wan2.7-image`, `wan2.6-image`, `wan2.6-t2i`, `wan2.5-t2i-preview`, `wan2.5-i2i-preview` |
 | Video | `happywan`, `happywan-prime`, `happywan-prime-us` (US Virginia workspaces), `wan3.0-video`, `wan3.0-video-prime`, `happyhorse-1.1-t2v`, `happyhorse-1.1-i2v`, `happyhorse-1.1-r2v`, `wan2.7-t2v`, `wan2.7-t2v-2026-06-12`, `wan2.7-t2v-2026-04-25`, `wan2.7-i2v`, `wan2.7-i2v-2026-04-25`, `wan2.6-t2v`, `wan2.6-i2v`, `wan2.6-i2v-flash`, `wan2.5-t2v-preview`, `wan2.5-i2v-preview` |
 | Speech | `qwen-audio-3.0-tts-plus`, `qwen-audio-3.0-tts-flash` |
 | Transcription | `qwen-audio-3.0-asr-flash`, `fun-asr`, `paraformer-v2` |
@@ -69,7 +69,7 @@ Not available on a relay, with an error before anything is sent or billed: video
 | `POST /v1/embeddings` | embeddings |
 | `POST /v1/images/generations`, `POST /v1/images/edits` | every image model |
 | `POST /api/v1/services/aigc/multimodal-generation/generation` (synchronous) | every image model except the Wan 2.5 previews |
-| `POST /api/v1/services/aigc/image-generation/generation` (task) | `wan2.6-image`, `wan2.6-t2i` |
+| `POST /api/v1/services/aigc/image-generation/generation` (task) | `qwen-image-3.5`, `wan2.6-image`, `wan2.6-t2i` |
 | `POST /api/v1/services/aigc/text2image/image-synthesis` (task) | `wan2.5-t2i-preview` |
 | `POST /api/v1/services/aigc/image2image/image-synthesis` (task) | `wan2.5-i2i-preview` |
 | `POST /v1/videos`, `GET /v1/videos/{id}`, `GET /v1/videos/{id}/content` | every video model |
@@ -88,6 +88,7 @@ OpenAI fields: `prompt`, `n`, `size` (`1024x1024` or `1024*1024`, or a preset wh
 
 | Models | Input images | `n` | `size` | Extra fields |
 | --- | --- | --- | --- | --- |
+| `qwen-image-3.5` | 0–10 | 1 / 1–6 | 512×512–2048×2048 px, ≤8:1 | `consistent_edit`, `force_rgba`, `prompt_extend`, `prompt_extend_mode`, `enable_thinking`, `watermark`, `seed` |
 | `qwen-image-3.0-pro`, `qwen-image-3.0` | 0 to 3 | 1 to 6 | 512*512 to 2048*2048 pixels, up to 8:1 | `negative_prompt`, `prompt_extend`, `prompt_extend_mode` (`direct`, or `agent` for text to image), `enable_thinking`, `watermark`, `seed` |
 | `qwen-image-2.1-pro` | 0 to 10 | 1 to 6 | as above | `prompt_extend`, `prompt_extend_mode`, `enable_thinking`, `watermark`, `seed` |
 | `qwen-image-2.0-pro`, `qwen-image-2.0` and their dated versions | 0 to 3 | 1 to 6 | as above | `negative_prompt`, `prompt_extend`, `watermark`, `seed` |
@@ -99,7 +100,21 @@ OpenAI fields: `prompt`, `n`, `size` (`1024x1024` or `1024*1024`, or a preset wh
 
 - `n` defaults to 1 and is always sent (Bailian's own default is 4 for the Wan 2.6 and 2.5 models). Masks, streaming and Wan 2.6 interleaved text-and-image output (`enable_interleave`) are rejected.
 - Most models answer synchronously. The Wan 2.5 previews run as Bailian tasks (so do `wan2.6-image` and `wan2.6-t2i` on the image-generation path); the OpenAI endpoints wait for the task and answer with the images.
-- The gateway returns the Bailian image links (valid for 24 hours), or base64 with `response_format: b64_json`.
+- For other models the gateway returns the Bailian image links (valid for 24 hours), or base64 with `response_format: b64_json`.
+
+#### Qwen-Image 3.5
+
+Use a Beijing workspace. `/v1/images/generations`, `/v1/images/edits` (including multipart) and native synchronous calls return one Base64 image. Omit `response_format` or use `b64_json`. Supply up to ten references in order, 10 MB each. For continuous editing send the previous RGB result as a billed input with `consistent_edit=true`. For transparency use `force_rgba=true`. These switches are mutually exclusive. Edits accept `agent` and reject negative prompts.
+
+For multiple outputs use `POST /v1/tasks/byaiden_bailian` or `POST /byaiden_bailian/api/v1/services/aigc/image-generation/generation` with this body.
+
+```json
+{"model":"qwen-image-3.5","input":{"messages":[{"role":"user","content":[{"text":"transparent leaf"}]}]},"parameters":{"n":2,"force_rgba":true,"size":"1024*1024"}}
+```
+
+Poll `GET /v1/tasks/TASK_ID` and download `/v1/tasks/TASK_ID/artifacts/image-1/content` with the same account within 24 hours. Indexes start at 1. Install and price the same version on both gateways. Beijing charges CNY 0.05 per input and 0.08 per output up to 2,250,000 pixels or 0.16 above. Automatic size reserves 2K and settles on actual images and reported usage.
+
+[API](https://help.aliyun.com/zh/model-studio/qwen-image-generation-and-editing-api-reference) · [CNY](https://help.aliyun.com/zh/model-studio/qwen-image-3-5)
 
 ### Video
 
@@ -162,6 +177,7 @@ Images and video are billed as tasks from these usage facts: `image_count` (imag
 | `wan2.7-image`, `qwen-image-2.0`, `qwen-image-2.0-2026-03-03`, `wan2.6-image`, `wan2.6-t2i`, `wan2.5-t2i-preview`, `wan2.5-i2i-preview` | `tier("base", u("image_count") * 0.2)` |
 | `qwen-image-2.1-pro` | `tier("base", u("image_count") * 0.25)` |
 | `wan2.7-image-pro`, `qwen-image-2.0-pro` and its dated versions | `tier("base", u("image_count") * 0.5)` |
+| `qwen-image-3.5` | `u("output_image_type") == "qima_output_2k" ? tier("2K", u("image_count") * 0.16 + u("input_image_count") * 0.05) : tier("1K", u("image_count") * 0.08 + u("input_image_count") * 0.05)` |
 | `qwen-image-3.0-pro` | `u("output_image_type") == "qima_output_2k" ? tier("2K", u("image_count") * 0.5 + u("input_image_count") * 0.02) : tier("1K", u("image_count") * 0.25 + u("input_image_count") * 0.02)` |
 | `qwen-image-3.0` | `tier("base", u("image_count") * 0.18 + u("input_image_count") * 0.02)` |
 | `z-image-turbo` | `u("prompt_extend") == true ? tier("prompt_extend", u("image_count") * 0.2) : tier("base", u("image_count") * 0.1)` |
@@ -207,7 +223,7 @@ The OpenAI routes keep host pricing per input code point. Plus and Flash use CNY
 
 ### DashScope audio in Beijing
 
-Install the same version on both gateways. Use type 61 in Bailian mode on the middle gateway and bind the plugin to type 60 on the outer gateway. Set these model defaults on both. Route the three original OpenAI audio names via a separate outer type 1 channel. Both clients and DashScope use original IDs. The `-native` names select channels and prices only. Model fetch adds audio defaults on the Beijing DashScope host and derives billing names from listed Qwen IDs on workspace hosts. Listing does not prove access.
+Install the same version on both gateways. Use type 61 in Bailian mode on the middle gateway and bind the plugin to type 60 on the outer gateway. Set these model defaults on both. Route the three original OpenAI audio names via a separate outer type 1 channel. Both clients and DashScope use original IDs. The `-native` names select channels and prices only. Model fetch adds audio defaults on the Beijing DashScope host and on Beijing workspace hosts. Listing does not prove access.
 
 | Billing name | Beijing CNY expression | Unit |
 | --- | --- | --- |
@@ -301,7 +317,7 @@ When one gateway (outer) forwards to another one (middle) that holds the Bailian
 
 The outer plugin then sends image and video tasks to the middle gateway's Bailian routes under `/byaiden_bailian/...` with `Authorization: Bearer` and the token (no Bailian key), and polls `/byaiden_bailian/api/v1/tasks/{id}` there. The middle gateway's replies keep Bailian's `usage`, so the outer gateway reserves and settles on the same facts (`image_count`, `output_image_type`, `input_image_count`, `prompt_extend`, `seconds`, `resolution`, `audio`, `output_seconds`, `input_video_seconds`): price the outer gateway with the expressions from Billing at your own margin, per resolution included. Text, embeddings, speech and transcription go through the New API channel as ordinary requests, unchanged.
 
-Limits: video downloads use the middle gateway's signed link, so its server address (System Settings) must be reachable from the outer gateway; image links are Bailian's own. Both gateways need a new-api release that lists task plugins on New API channels.
+Limits: video downloads use the middle gateway's signed link, so its server address (System Settings) must be reachable from the outer gateway; except for Qwen-Image 3.5, image links are Bailian's own. Both gateways need a new-api release that lists task plugins on New API channels.
 
 ## Limits
 

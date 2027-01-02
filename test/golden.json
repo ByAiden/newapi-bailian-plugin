@@ -3059,6 +3059,16 @@
               "id": "paraformer-v2",
               "object": "model",
               "owned_by": "bailian"
+            },
+            {
+              "id": "qwen4-35b-a3b",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-image-3.5",
+              "object": "model",
+              "owned_by": "bailian"
             }
           ]
         },
@@ -5798,6 +5808,630 @@
         }
       ],
       "expectedError": "exactly one recording required"
+    },
+    {
+      "name": "workspace catalog",
+      "hook": "convertResponse",
+      "args": [
+        {
+          "baseUrl": "https://ws1.cn-beijing.maas.aliyuncs.com",
+          "path": "/v1/models"
+        },
+        {
+          "status": 200,
+          "body": "{\"data\":[]}"
+        }
+      ],
+      "expected": {
+        "body": {
+          "object": "list",
+          "data": [
+            {
+              "id": "qwen-image-3.0-pro",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-image-3.0",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-image-2.1-pro",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-image-2.0-pro",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-image-2.0-pro-2026-06-22",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-image-2.0-pro-2026-04-22",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-image-2.0-pro-2026-03-03",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-image-2.0",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-image-2.0-2026-03-03",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "z-image-turbo",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.7-image-pro",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.7-image",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.6-image",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.6-t2i",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.5-t2i-preview",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.5-i2i-preview",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan3.0-video",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan3.0-video-prime",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "happyhorse-1.1-t2v",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "happyhorse-1.1-i2v",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "happyhorse-1.1-r2v",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.7-t2v",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.7-t2v-2026-06-12",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.7-t2v-2026-04-25",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.7-i2v",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.7-i2v-2026-04-25",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.6-t2v",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.5-t2v-preview",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.6-i2v",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.6-i2v-flash",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "wan2.5-i2v-preview",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "happywan",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "happywan-prime",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-audio-3.0-tts-plus",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-audio-3.0-tts-flash",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-audio-3.0-asr-flash",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-audio-3.0-tts-plus-native",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-audio-3.0-tts-flash-native",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-audio-3.0-asr-flash-native",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "fun-asr",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "paraformer-v2",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen4-35b-a3b",
+              "object": "model",
+              "owned_by": "bailian"
+            },
+            {
+              "id": "qwen-image-3.5",
+              "object": "model",
+              "owned_by": "bailian"
+            }
+          ]
+        },
+        "contentType": "application/json"
+      }
+    },
+    {
+      "name": "transparent sync",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "qwen-image-3.5",
+            "input": {
+              "messages": [
+                {
+                  "role": "user",
+                  "content": [
+                    {
+                      "text": "leaf"
+                    }
+                  ]
+                }
+              ]
+            },
+            "parameters": {
+              "force_rgba": true
+            },
+            "mode": "sync"
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "qwen-image-3.5",
+          "upstreamModel": "qwen-image-3.5",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "url": "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer test-key"
+        },
+        "body": {
+          "model": "qwen-image-3.5",
+          "input": {
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "text": "leaf"
+                  }
+                ]
+              }
+            ]
+          },
+          "parameters": {
+            "force_rgba": true,
+            "n": 1,
+            "response_format": "b64_json"
+          }
+        },
+        "action": "text_to_image"
+      }
+    },
+    {
+      "name": "image task",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "qwen-image-3.5",
+            "input": {
+              "messages": [
+                {
+                  "role": "user",
+                  "content": [
+                    {
+                      "text": "leaf"
+                    }
+                  ]
+                }
+              ]
+            },
+            "parameters": {
+              "force_rgba": true
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "qwen-image-3.5",
+          "upstreamModel": "qwen-image-3.5",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "url": "https://dashscope.aliyuncs.com/api/v1/services/aigc/image-generation/generation",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer test-key",
+          "X-DashScope-Async": "enable"
+        },
+        "body": {
+          "model": "qwen-image-3.5",
+          "input": {
+            "messages": [
+              {
+                "role": "user",
+                "content": [
+                  {
+                    "text": "leaf"
+                  }
+                ]
+              }
+            ]
+          },
+          "parameters": {
+            "force_rgba": true,
+            "n": 1
+          }
+        },
+        "action": "text_to_image"
+      }
+    },
+    {
+      "name": "continuous edit needs input",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "requestBody": {
+            "model": "qwen-image-3.5",
+            "input": {
+              "messages": [
+                {
+                  "role": "user",
+                  "content": [
+                    {
+                      "text": "leaf"
+                    }
+                  ]
+                }
+              ]
+            },
+            "parameters": {
+              "consistent_edit": true
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "qwen-image-3.5",
+          "upstreamModel": "qwen-image-3.5",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expectedError": "consistent_edit requires a reference image"
+    },
+    {
+      "name": "image reservation",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "requestBody": {
+            "model": "qwen-image-3.5",
+            "input": {
+              "messages": [
+                {
+                  "role": "user",
+                  "content": [
+                    {
+                      "text": "leaf"
+                    }
+                  ]
+                }
+              ]
+            },
+            "parameters": {
+              "force_rgba": true
+            }
+          },
+          "requestHeaders": {
+            "Content-Type": "application/json",
+            "Accept": ""
+          },
+          "model": "qwen-image-3.5",
+          "upstreamModel": "qwen-image-3.5",
+          "baseUrl": "https://dashscope.aliyuncs.com",
+          "apiKey": "test-key",
+          "authHeader": "Bearer test-key",
+          "upstream": {
+            "kind": "vendor"
+          },
+          "config": {},
+          "publicTaskId": "task_public"
+        }
+      ],
+      "expected": {
+        "image_count": 1,
+        "output_image_type": "qima_output_2k",
+        "input_image_count": 0
+      }
+    },
+    {
+      "name": "image poll SUCCEEDED",
+      "hook": "parseBatchResult",
+      "args": [
+        {
+          "tasks": [
+            {
+              "model": "qwen-image-3.5",
+              "taskId": "image"
+            }
+          ]
+        },
+        {
+          "output": {
+            "task_status": "SUCCEEDED",
+            "choices": [
+              {
+                "message": {
+                  "content": [
+                    {
+                      "image": "https://example.org/image.png"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "usage": {
+            "input_image_count": 0,
+            "output_image_count": 1,
+            "output_image_type": "qima_output_1k"
+          }
+        },
+        {
+          "status": 200
+        }
+      ],
+      "expected": [
+        {
+          "taskId": "image",
+          "status": "SUCCESS",
+          "progress": "100%",
+          "data": {
+            "imageTask": true,
+            "output": {
+              "task_status": "SUCCEEDED"
+            },
+            "usage": {
+              "output_image_count": 1,
+              "input_image_count": 0,
+              "output_image_type": "qima_output_1k"
+            }
+          },
+          "state": {
+            "images": [
+              "https://example.org/image.png"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "image poll FAILED",
+      "hook": "parseBatchResult",
+      "args": [
+        {
+          "tasks": [
+            {
+              "model": "qwen-image-3.5",
+              "taskId": "image"
+            }
+          ]
+        },
+        {
+          "output": {
+            "task_status": "FAILED",
+            "choices": [
+              {
+                "message": {
+                  "content": [
+                    {
+                      "image": "https://example.org/image.png"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "usage": {
+            "input_image_count": 0,
+            "output_image_count": 1,
+            "output_image_type": "qima_output_1k"
+          }
+        },
+        {
+          "status": 200
+        }
+      ],
+      "expected": [
+        {
+          "taskId": "image",
+          "status": "FAILURE",
+          "reason": "image generation failed",
+          "data": {
+            "imageTask": true,
+            "output": {
+              "task_status": "FAILED"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "image poll OTHER",
+      "hook": "parseBatchResult",
+      "args": [
+        {
+          "tasks": [
+            {
+              "model": "qwen-image-3.5",
+              "taskId": "image"
+            }
+          ]
+        },
+        {
+          "output": {
+            "task_status": "OTHER",
+            "choices": [
+              {
+                "message": {
+                  "content": [
+                    {
+                      "image": "https://example.org/image.png"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "usage": {
+            "input_image_count": 0,
+            "output_image_count": 1,
+            "output_image_type": "qima_output_1k"
+          }
+        },
+        {
+          "status": 200
+        }
+      ],
+      "expected": [
+        {
+          "taskId": "image",
+          "status": "UNKNOWN",
+          "data": {
+            "imageTask": true,
+            "output": {
+              "task_status": "RUNNING"
+            }
+          }
+        }
+      ]
     }
   ]
 }

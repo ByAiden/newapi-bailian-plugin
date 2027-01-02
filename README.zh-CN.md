@@ -9,7 +9,7 @@ locale: zh-CN
 用一个 new-api 渠道和一个百炼 API Key 接入阿里云百炼的文本、图片、视频、语音合成和语音识别模型。
 
 - 文本：OpenAI Chat Completions、OpenAI Responses、Claude Messages 和 Embeddings，原样透传，支持流式。
-- 图片：OpenAI 图片接口（生成与编辑）和 DashScope 图片接口，支持千问图像 3.0、2.1、2.0，Z-Image Turbo，以及万相 2.7、2.6、2.5 图片模型。
+- 图片：OpenAI 图片接口（生成与编辑）和 DashScope 图片接口，支持千问图像 3.5 / 3.0、2.1、2.0，Z-Image Turbo，以及万相 2.7、2.6、2.5 图片模型。
 - 视频：OpenAI 视频接口和 DashScope 视频接口，支持 HappyWan（含 Prime）、万相 3.0（含 Prime）、万相 2.7、2.6、2.5 和 HappyHorse 1.1。
 - 语音合成：OpenAI 语音接口，Qwen-Audio TTS，直接返回音频文件。
 - 语音识别：OpenAI 转写接口，Qwen-Audio ASR。
@@ -19,7 +19,7 @@ locale: zh-CN
 
 ## 渠道设置
 
-1. 安装插件后，新建**一个**「任务插件」类型的渠道并绑定本插件。选择插件时渠道模型列表会预填下面的文本、图片、视频、语音合成和语音识别模型；向量模型（`text-embedding-v4`）不预填，因为普通 OpenAI 渠道的调用方式和计费与本插件完全相同，需要时用「获取模型列表」或按名称添加。填好 Key 后点「获取模型列表」，会在百炼列出的模型基础上补充下文说明的语音名称和本插件的全部图片和视频模型（仅限美国的 `happywan-prime-us` 除外；百炼的模型列表不列视频模型和万相 2.6 / 2.5 图片模型，但这个 Key 可以调用）。实时语音等本插件不支持的模型会被过滤掉。
+1. 安装插件并绑定到任务插件渠道。选择插件会预填默认模型，向量模型仍可通过获取列表或手动添加。
 2. Base URL 与 Key。请填 Key 所属站点的地址，把 Key 发到另一个站点会鉴权失败。
 
 | 站点 | Base URL | Key |
@@ -27,7 +27,7 @@ locale: zh-CN
 | 北京（默认） | `https://dashscope.aliyuncs.com` | 百炼 API Key，`sk-...` |
 | 新加坡（国际站） | `https://dashscope-intl.aliyuncs.com` | 国际站的百炼 API Key |
 
-   也可以使用业务空间专属地址 `https://WORKSPACE_ID.REGION.maas.aliyuncs.com`（业务空间 ID 见百炼控制台，地域如 `cn-beijing`、`us-east-1`），Key 不变：上面所有路径都以同样方式拼在该地址后。此时「获取模型列表」会在百炼列出的模型基础上补充对应的 Qwen 语音计费名，视频模型需要手动添加。百炼的 HappyWan 文档只写了业务空间地址；在我们的测试中默认 DashScope 地址也能运行 HappyWan 任务（见「HappyWan」）。`happywan-prime-us` 属于美国（弗吉尼亚）业务空间：请使用 `us-east-1` 业务空间地址和该业务空间的 Key，并手动添加该模型（DashScope 地址的「获取模型列表」不会补上它）。
+   业务空间使用 `https://WORKSPACE_ID.REGION.maas.aliyuncs.com` 和同地域、同空间的 Key。按量地址和业务空间均在分页结束后按原顺序去重，补齐缺少的图片、视频、语音模型和 `qwen4-35b-a3b`。仅弗吉尼亚 `us-east-1` 自动补 `happywan-prime-us`，仅北京补 `fun-asr` 和 `paraformer-v2`。列表仅表示插件可路由，权限及供应范围以百炼为准。
 3. 模型：见下方表格。其他文本模型（如 `qwen3-max`、`qwen-plus`）直接把模型名加到渠道里即可，也可以对外发布自己的模型名，在渠道模型映射里映射过去（`{"my-model": "qwen-plus"}`）。文本接口会透传任意模型。图片和视频请求必须使用下表中的图片或视频模型，或映射到这些模型的名称。
 4. 默认音色（渠道设置）：语音请求使用 OpenAI 音色名（`alloy`、`nova` 等）或未指定音色时使用的 Qwen-Audio 音色，默认 `longanhuan_v3.6`。各模型可用音色见百炼音色列表。
 5. 上游类型（渠道设置）：`百炼官方 API`（默认）对应上面的 DashScope 地址；`OpenAI 兼容中转` 用于百炼前面的中转（见「OpenAI 兼容中转」）。
@@ -54,9 +54,9 @@ locale: zh-CN
 
 | 类型 | 模型 |
 | --- | --- |
-| 文本 | `qwen4-max`、`qwen4-max-preview`、`qwen3.8-max`、`qwen3.8-flash`、`qwen3.7-max`、`qwen3.7-plus`、`qwen3.6-plus`、`qwen3.6-flash`、`deepseek-v4.1-flash`、`deepseek-v4.1-flash-1017`、`deepseek-v4-pro`、`deepseek-v4-pro-0813`、`deepseek-v4-flash-0731`、`glm-5.3`、`glm-5.2`、`glm-5.1`、`glm-5`、`kimi-k2.7-code`、`kimi-k2.6`、`kimi-k2.5`，以及按名称加到渠道的其他文本模型 |
+| 文本 | `qwen4-35b-a3b`, `qwen4-max`、`qwen4-35b-a3b`, `qwen4-max-preview`、`qwen3.8-max`、`qwen3.8-flash`、`qwen3.7-max`、`qwen3.7-plus`、`qwen3.6-plus`、`qwen3.6-flash`、`deepseek-v4.1-flash`、`deepseek-v4.1-flash-1017`、`deepseek-v4-pro`、`deepseek-v4-pro-0813`、`deepseek-v4-flash-0731`、`glm-5.3`、`glm-5.2`、`glm-5.1`、`glm-5`、`kimi-k2.7-code`、`kimi-k2.6`、`kimi-k2.5`，以及按名称加到渠道的其他文本模型 |
 | 向量 | `text-embedding-v4`（不预填，「获取模型列表」会返回），或按名称加到渠道的其他向量模型 |
-| 图片 | `qwen-image-3.0-pro`、`qwen-image-3.0`、`qwen-image-2.1-pro`、`qwen-image-2.0-pro`、`qwen-image-2.0-pro-2026-06-22`、`qwen-image-2.0-pro-2026-04-22`、`qwen-image-2.0-pro-2026-03-03`、`qwen-image-2.0`、`qwen-image-2.0-2026-03-03`、`z-image-turbo`、`wan2.7-image-pro`、`wan2.7-image`、`wan2.6-image`、`wan2.6-t2i`、`wan2.5-t2i-preview`、`wan2.5-i2i-preview` |
+| 图片 | `qwen-image-3.5`, `qwen-image-3.0-pro`、`qwen-image-3.0`、`qwen-image-2.1-pro`、`qwen-image-2.0-pro`、`qwen-image-2.0-pro-2026-06-22`、`qwen-image-2.0-pro-2026-04-22`、`qwen-image-2.0-pro-2026-03-03`、`qwen-image-2.0`、`qwen-image-2.0-2026-03-03`、`z-image-turbo`、`wan2.7-image-pro`、`wan2.7-image`、`wan2.6-image`、`wan2.6-t2i`、`wan2.5-t2i-preview`、`wan2.5-i2i-preview` |
 | 视频 | `happywan`、`happywan-prime`、`happywan-prime-us`（美国弗吉尼亚业务空间）、`wan3.0-video`、`wan3.0-video-prime`、`happyhorse-1.1-t2v`、`happyhorse-1.1-i2v`、`happyhorse-1.1-r2v`、`wan2.7-t2v`、`wan2.7-t2v-2026-06-12`、`wan2.7-t2v-2026-04-25`、`wan2.7-i2v`、`wan2.7-i2v-2026-04-25`、`wan2.6-t2v`、`wan2.6-i2v`、`wan2.6-i2v-flash`、`wan2.5-t2v-preview`、`wan2.5-i2v-preview` |
 | 语音合成 | `qwen-audio-3.0-tts-plus`, `qwen-audio-3.0-tts-flash` |
 | 语音识别 | `qwen-audio-3.0-asr-flash`, `fun-asr`, `paraformer-v2` |
@@ -67,7 +67,7 @@ locale: zh-CN
 | `POST /v1/embeddings` | 向量 |
 | `POST /v1/images/generations`、`POST /v1/images/edits` | 全部图片模型 |
 | `POST /api/v1/services/aigc/multimodal-generation/generation`（同步） | 除万相 2.5 预览版外的全部图片模型 |
-| `POST /api/v1/services/aigc/image-generation/generation`（任务） | `wan2.6-image`、`wan2.6-t2i` |
+| `POST /api/v1/services/aigc/image-generation/generation`（任务） | `qwen-image-3.5`, `wan2.6-image`、`wan2.6-t2i` |
 | `POST /api/v1/services/aigc/text2image/image-synthesis`（任务） | `wan2.5-t2i-preview` |
 | `POST /api/v1/services/aigc/image2image/image-synthesis`（任务） | `wan2.5-i2i-preview` |
 | `POST /v1/videos`、`GET /v1/videos/{id}`、`GET /v1/videos/{id}/content` | 全部视频模型 |
@@ -86,6 +86,7 @@ OpenAI 字段：`prompt`、`n`、`size`（`1024x1024` 或 `1024*1024`，或表�
 
 | 模型 | 输入图片 | `n` | `size` | 扩展字段 |
 | --- | --- | --- | --- | --- |
+| `qwen-image-3.5` | 0–10 | 1 / 1–6 | 512×512–2048×2048 px, ≤8:1 | `consistent_edit`, `force_rgba`, `prompt_extend`, `prompt_extend_mode`, `enable_thinking`, `watermark`, `seed` |
 | `qwen-image-3.0-pro`、`qwen-image-3.0` | 0 至 3 张 | 1 至 6 | 总像素 512*512 至 2048*2048，宽高比不超过 8:1 | `negative_prompt`、`prompt_extend`、`prompt_extend_mode`（`direct`，文生图可用 `agent`）、`enable_thinking`、`watermark`、`seed` |
 | `qwen-image-2.1-pro` | 0 至 10 张 | 1 至 6 | 同上 | `prompt_extend`、`prompt_extend_mode`、`enable_thinking`、`watermark`、`seed` |
 | `qwen-image-2.0-pro`、`qwen-image-2.0` 及其日期版本 | 0 至 3 张 | 1 至 6 | 同上 | `negative_prompt`、`prompt_extend`、`watermark`、`seed` |
@@ -97,7 +98,21 @@ OpenAI 字段：`prompt`、`n`、`size`（`1024x1024` 或 `1024*1024`，或表�
 
 - `n` 默认 1 并总是显式发送（百炼对万相 2.6、2.5 模型的默认值是 4）。不支持蒙版、流式和万相 2.6 图文混排输出（`enable_interleave`），传入会报错。
 - 大多数模型同步返回。万相 2.5 预览版以百炼任务方式运行（`wan2.6-image`、`wan2.6-t2i` 走 image-generation 路径时也是）；OpenAI 接口会等待任务完成后返回图片。
-- 网关返回百炼的图片链接（24 小时有效），`response_format: b64_json` 时返回 base64。
+- 其他模型由网关返回百炼的图片链接（24 小时有效），`response_format: b64_json` 时返回 base64。
+
+#### Qwen-Image 3.5
+
+推荐使用北京业务空间。`/v1/images/generations`、`/v1/images/edits`（含 multipart）和原生同步接口仅返回一张 Base64 图片，省略 `response_format` 或填 `b64_json`。编辑时按顺序传入最多 10 张参考图，每张不超过 10 MB。持续编辑需将上一轮 RGB 图片重新传入并设置 `consistent_edit=true`，该图计入输入。透明背景用 `force_rgba=true`，两者互斥。支持 `agent` 编辑，不支持负向提示词。
+
+多图使用 `POST /v1/tasks/byaiden_bailian` 或 `POST /byaiden_bailian/api/v1/services/aigc/image-generation/generation`。示例请求如下。
+
+```json
+{"model":"qwen-image-3.5","input":{"messages":[{"role":"user","content":[{"text":"透明背景的树叶"}]}]},"parameters":{"n":2,"force_rgba":true,"size":"1024*1024"}}
+```
+
+用 `GET /v1/tasks/TASK_ID` 查询，用同一账号下载 `/v1/tasks/TASK_ID/artifacts/image-1/content`，编号从 1 开始。请在 24 小时内保存。两层都安装同版并配置下表价格。北京每张输入 0.05 元，输出像素面积不超过 2,250,000 时每张 0.08 元，超过为 0.16 元。未指定尺寸按 2K 预扣，按实际输出和用量结算。
+
+[API](https://help.aliyun.com/zh/model-studio/qwen-image-generation-and-editing-api-reference) · [CNY](https://help.aliyun.com/zh/model-studio/qwen-image-3-5)
 
 ### 视频
 
@@ -160,6 +175,7 @@ HappyWan 支持文生视频、首帧/尾帧/首尾帧生视频、参考生视频
 | `wan2.7-image`、`qwen-image-2.0`、`qwen-image-2.0-2026-03-03`、`wan2.6-image`、`wan2.6-t2i`、`wan2.5-t2i-preview`、`wan2.5-i2i-preview` | `tier("base", u("image_count") * 0.2)` |
 | `qwen-image-2.1-pro` | `tier("base", u("image_count") * 0.25)` |
 | `wan2.7-image-pro`、`qwen-image-2.0-pro` 及其日期版本 | `tier("base", u("image_count") * 0.5)` |
+| `qwen-image-3.5` | `u("output_image_type") == "qima_output_2k" ? tier("2K", u("image_count") * 0.16 + u("input_image_count") * 0.05) : tier("1K", u("image_count") * 0.08 + u("input_image_count") * 0.05)` |
 | `qwen-image-3.0-pro` | `u("output_image_type") == "qima_output_2k" ? tier("2K", u("image_count") * 0.5 + u("input_image_count") * 0.02) : tier("1K", u("image_count") * 0.25 + u("input_image_count") * 0.02)` |
 | `qwen-image-3.0` | `tier("base", u("image_count") * 0.18 + u("input_image_count") * 0.02)` |
 | `z-image-turbo` | `u("prompt_extend") == true ? tier("prompt_extend", u("image_count") * 0.2) : tier("base", u("image_count") * 0.1)` |
@@ -205,7 +221,7 @@ HappyWan 支持文生视频、首帧/尾帧/首尾帧生视频、参考生视频
 
 ### 百炼原生语音（北京）
 
-两层都装同版插件。中间层 type 61 使用百炼官方 API 模式，外层 type 60 绑定本插件，配置以下模型级默认表达式。OpenAI 音频在外层另用 type 1，只放上表三个原名。客户端及百炼始终使用原始模型 ID，`-native` 只用于渠道选择和计费。模型列表会补充北京默认地址的语音模型，工作空间按上游返回的 Qwen 原名补充计费名。获取列表不代表已开通权限。
+两层都装同版插件。中间层 type 61 使用百炼官方 API 模式，外层 type 60 绑定本插件，配置以下模型级默认表达式。OpenAI 音频在外层另用 type 1，只放上表三个原名。客户端及百炼始终使用原始模型 ID，`-native` 只用于渠道选择和计费。模型列表会补充北京默认地址的语音模型，北京业务空间也会补充语音计费名。获取列表不代表已开通权限。
 
 | 计费名 | 北京人民币表达式 | 单位 |
 | --- | --- | --- |
@@ -299,7 +315,7 @@ curl https://your-gateway.example/v1/audio/speech \
 
 外层插件会把图片和视频任务发到中间网关 `/byaiden_bailian/...` 下的百炼路由，用 `Authorization: Bearer` 加令牌鉴权（不用百炼 Key），并在中间网关的 `/byaiden_bailian/api/v1/tasks/{id}` 查询。中间网关的回复保留百炼的 `usage`，所以外层按同样的用量（`image_count`、`output_image_type`、`input_image_count`、`prompt_extend`、`seconds`、`resolution`、`audio`、`output_seconds`、`input_video_seconds`）预扣和结算：外层直接用「计费」里的表达式乘上自己的倍率即可，也能按分辨率定价。文本、向量、语音合成和识别经 New API 渠道按普通请求转发，不受影响。
 
-限制：视频下载走中间网关签名的链接，中间网关的服务器地址（系统设置）必须能被外层网关访问；图片链接是百炼自己的。两边的 new-api 版本都需要支持在 New API 渠道上选择任务插件。
+限制：视频下载走中间网关签名的链接，中间网关的服务器地址（系统设置）必须能被外层网关访问；3.5 以外的图片链接来自百炼。两边的 new-api 版本都需要支持在 New API 渠道上选择任务插件。
 
 ## 限制
 

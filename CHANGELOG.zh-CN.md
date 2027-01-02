@@ -1,15 +1,18 @@
 ---
 changelogVersion: 1
 plugin: byaiden_bailian
-version: 1.6.0
+version: 1.7.0
 locale: "zh-CN"
 ---
 
 # Changelog
 
-## [1.6.0]
+## [1.7.0]
 
 ### Added
 
-- OpenAI 语音合成支持 Qwen Audio 3.0 TTS Flash。
-- 百炼原生接口支持 Qwen 语音合成、短音频识别和 Fun-ASR、Paraformer-v2 异步录音转写。原生任务按字符或音频秒数结算，返回网关任务编号、受保护的音频下载路径和内联转写文本。
+- Qwen-Image 3.5 支持同步生成、持续编辑、透明输出、异步多图下载和按张分档计费。
+
+### Fixed
+
+- 百炼分页完成后按地域补齐任务模型和 `qwen4-35b-a3b`，包括业务空间缺失的 HappyHorse 1.1。
