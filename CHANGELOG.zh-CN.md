@@ -1,18 +1,15 @@
 ---
 changelogVersion: 1
 plugin: byaiden_bailian
-version: 1.7.0
+version: 1.8.0
 locale: "zh-CN"
 ---
 
 # Changelog
 
-## [1.7.0]
-
-### Added
-
-- Qwen-Image 3.5 支持同步生成、持续编辑、透明输出、异步多图下载和按张分档计费。
+## [1.8.0]
 
 ### Fixed
 
-- 百炼分页完成后按地域补齐任务模型和 `qwen4-35b-a3b`，包括业务空间缺失的 HappyHorse 1.1。
+- 获取模型列表现在只返回上游模型目录跨分页实际返回且插件可路由的模型。
+- 停止自动补齐按量、地域、图片、视频、语音和任务模型。已声明模型仍可用于渠道选择，手动添加后继续正常路由。

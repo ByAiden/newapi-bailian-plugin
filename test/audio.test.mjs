@@ -157,12 +157,12 @@ test('recording poll downloads only a signed result with no auth and redacts int
   assert.equal(p.parseTaskResult({...ctx,upstream:{kind:'new_api'}},view).status,'SUCCESS');
   assert.equal(p.parseTaskResult(ctx,{output:{...out,results:[{subtask_status:'FAILED'}]}}).status,'FAILURE');
 });
-test('model fetch appends routable audio ids and limits regional defaults',()=>{
+test('model fetch keeps only audio ids returned by the upstream',()=>{
  const list=(host,items=[])=>p.modelListReply({body:JSON.stringify({data:items.map(id=>({id}))})},null,'https://'+host).body.data.map(m=>m.id);
- const cn=list('dashscope.aliyuncs.com');
- for(const id of [flash,plus,short,...p.AUDIO_TASKS]) assert.ok(cn.includes(id));
- assert.ok(!list('dashscope-intl.aliyuncs.com').includes('paraformer-v2'));
- assert.deepEqual(list('workspace.example.org',[flash]),[flash,flash+'-native']);
+ assert.deepEqual(list('dashscope.aliyuncs.com',[flash,plus,short]),[flash,plus,short]);
+ assert.deepEqual(list('dashscope-intl.aliyuncs.com',[flash]),[flash]);
+ assert.deepEqual(list('workspace.example.org',[flash]),[flash]);
+ assert.deepEqual(list('dashscope.aliyuncs.com'),[]);
 });
 test('host accepts both route identities and quantities above count and second limits',()=>{
   for(const id of [flash,plus,short]) {

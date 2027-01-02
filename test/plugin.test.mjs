@@ -795,45 +795,26 @@ test("model fetch keeps served and chat models and drops ones without a route", 
     "qwen-audio-3.0-realtime-plus", "decision-model-preview", "wan2.2-t2v-plus", "qwen3-vl-plus", "text-embedding-v3",
   ].map((id) => ({ id, object: "model" })) });
   const out = convertResponse({ path: "/v1/models", state: null }, { status: 200, body });
-  assert.deepEqual(out.body.data.map((m) => m.id), ["qwen3.8-max", "auto", "glm-5.3", "wan2.7-image", "wan3.0-video", "qwen-audio-3.0-tts-plus", "qwen3-vl-plus", "text-embedding-v3", "qwen-audio-3.0-tts-plus-native"]);
+  assert.deepEqual(out.body.data.map((m) => m.id), ["qwen3.8-max", "auto", "glm-5.3", "wan2.7-image", "wan3.0-video", "qwen-audio-3.0-tts-plus", "qwen3-vl-plus", "text-embedding-v3"]);
   assert.equal(servedModel("qwen-plus"), true);
 });
 
-test("a pay-as-you-go model list keeps the image models this plugin serves", () => {
-  // Image ids as the pay-as-you-go /compatible-mode/v1/models list returns them.
-  const listed = ["qwen-image-2.0", "qwen-image-2.0-2026-03-03", "qwen-image-2.0-pro", "qwen-image-2.0-pro-2026-03-03", "qwen-image-2.0-pro-2026-04-22",
-    "qwen-image-2.0-pro-2026-06-22", "qwen-image-2.1-pro", "qwen-image-3.0", "qwen-image-3.0-pro", "wan2.7-image", "wan2.7-image-pro", "z-image-turbo"];
-  const body = JSON.stringify({ data: listed.concat(["qwen-image-2.1-turbo", "qwen-mt-image-2.0"]).map((id) => ({ id })), has_more: false });
+test("model fetch keeps every routable upstream model and never appends declarations", () => {
+  const listed = ["qwen-image-2.0", "wan3.0-video", "qwen-audio-3.0-tts-plus", "qwen4-35b-a3b", "text-embedding-v3"];
+  const body = JSON.stringify({ data: listed.concat(["qwen-audio-3.0-realtime-plus", "decision-model-preview", "wan2.2-t2v-plus"]).map((id) => ({ id })), has_more: false });
   const out = convertResponse({ path: "/v1/models", state: null }, { status: 200, body });
   assert.deepEqual(out.body.data.map((m) => m.id), listed);
+  assert.equal(out.body.data.some((m) => m.id === "qwen4-35b-a3b"), true);
+  assert.equal(out.body.data.some((m) => m.id === "qwen-image-3.5"), false);
+  assert.equal(out.body.data.some((m) => m.id === "fun-asr"), false);
   for (const model of Object.keys(IMAGE_MODELS).concat(Object.keys(VIDEO_MODELS))) assert.ok(servedModel(model), model);
-  // On a pay-as-you-go host the unlisted video and Wan 2.6 / 2.5 image models are added.
-  const task = Object.keys(IMAGE_MODELS).concat(Object.keys(VIDEO_MODELS)).filter((m) => !(VIDEO_MODELS[m] || {}).region);
-  const payg = convertResponse({ path: "/v1/models", state: null, baseUrl: PAYG }, { status: 200, body }).body.data.map((m) => m.id);
-  assert.deepEqual(payg.slice(0, listed.length), listed);
-  assert.deepEqual(payg.slice().sort(), Array.from(new Set(listed.concat(task,TTS_MODELS,ASR_MODELS,AUDIO_TASKS,"qwen4-35b-a3b"))).sort());
-  assert.ok(!payg.includes("happywan-prime-us"), "region-only models are left out on the DashScope hosts");
-  assert.ok(payg.includes("happywan") && payg.includes("happywan-prime"));
-  const other = convertResponse({ path: "/v1/models", state: null, baseUrl: "https://ws1.cn-beijing.maas.aliyuncs.com/" }, { status: 200, body }).body.data;
-  assert.deepEqual(other.map((m) => m.id), payg, "Beijing workspace fills missing entries");
-  const first = convertResponse({ path: "/v1/models", state: null, baseUrl: PAYG }, { status: 200, body: JSON.stringify({ data: [{ id: "qwen3.8-max" }], has_more: true, last_id: "a" }) });
-  assert.equal(first.state.payg, true);
-  assert.equal(first.next.path, "/compatible-mode/v1/models?after=a");
-  const last = modelListReply({ status: 200, body: JSON.stringify({ data: [], has_more: false }) }, first.state);
-  assert.equal(last.body.data.length, 2 + task.length + TTS_MODELS.length + ASR_MODELS.length + AUDIO_TASKS.length, "the host decision survives paging");
 });
 
-test("declared qwen4 and HappyHorse models are appended after paginated catalog completion", () => {
-  const workspace = "https://ws1.cn-beijing.maas.aliyuncs.com";
-  const first = convertResponse({ path: "/v1/models", state: null, baseUrl: workspace }, { status: 200, body: JSON.stringify({ data: [{ id: "qwen3.8-max" }], has_more: true, last_id: "model-id-0" }) });
-  const second = modelListReply({ status: 200, body: JSON.stringify({ data: [{ id: "glm-5.3" }], has_more: false }) }, first.state);
-  const ids = second.body.data.map((item) => item.id);
-  assert.deepEqual(ids.slice(0, 2), ["qwen3.8-max", "glm-5.3"]);
-  assert.ok(ids.includes("qwen4-35b-a3b"));
-  assert.ok(ids.includes("happyhorse-1.1-t2v"));
-  assert.ok(ids.includes("happyhorse-1.1-i2v"));
-  assert.ok(ids.includes("happyhorse-1.1-r2v"));
-  assert.ok(!ids.includes("happywan-prime-us"), "US-only model stays out of a Beijing workspace");
+test("model fetch omits qwen4 and task models when upstream omits them", () => {
+  const body = JSON.stringify({ data: [{ id: "qwen3.8-max" }, { id: "glm-5.3" }], has_more: false });
+  const ids = convertResponse({ path: "/v1/models", state: null, baseUrl: PAYG }, { status: 200, body }).body.data.map((m) => m.id);
+  assert.deepEqual(ids, ["qwen3.8-max", "glm-5.3"]);
+  for (const id of ["qwen4-35b-a3b", "qwen-image-3.5", "wan3.0-video", ...AUDIO_TASKS]) assert.equal(ids.includes(id), false, id);
 });
 
 test("model fetch follows pages and reports failures", () => {

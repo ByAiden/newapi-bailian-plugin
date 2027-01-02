@@ -52,15 +52,15 @@ test('async two-layer editing uses private state and gateway artifacts',()=>{
    assert.doesNotMatch(JSON.stringify(failed),/https/);
  }
 });
-test('workspace and international defaults survive paging without a second host',()=>{
+test('model discovery preserves returned models across pages only',()=>{
  for(const host of ['dashscope-intl.aliyuncs.com','ws1.us-east-1.maas.aliyuncs.com','ws1.ap-southeast-1.maas.aliyuncs.com']){
   const first=p.modelListReply({body:JSON.stringify({data:[{id:model}],last_id:'a/b',has_more:true})},null,'https://'+host+'/');
   assert.equal(first.next.path,'/compatible-mode/v1/models?after=a%2Fb');
   const ids=p.modelListReply({body:JSON.stringify({data:[{id:model},{id:'second'}]})},first.state).body.data.map(m=>m.id);
-  assert.deepEqual(ids.slice(0,2),[model,'second']);
+  assert.deepEqual(ids,[model,'second']);
   assert.equal(new Set(ids).size,ids.length);
-  assert.equal(ids.includes('happywan-prime-us'),host.includes('us-east-1'));
-  assert.ok(!ids.includes('paraformer-v2') && ids.includes('qwen4-35b-a3b'));
+  assert.ok(!ids.includes('happywan-prime-us'));
+  assert.ok(!ids.includes('paraformer-v2'));
  }
 });
 test('multipart edit caps uploads and preserves RGBA',()=>{

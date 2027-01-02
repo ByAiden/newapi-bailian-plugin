@@ -21,7 +21,7 @@ Requires new-api v1.0.0-rc.50 or later (provider plugins with usage profiles). T
 
 ## Channel setup
 
-1. Install and bind the plugin to a Task Plugin channel. Select the plugin to fill defaults. Add embeddings manually or via Fetch models.
+1. Install and bind the plugin to a Task Plugin channel. Selecting the plugin still fills `meta.models` as the channel defaults. Fetch models only shows routable models actually returned by the upstream catalog. Add image, video, speech and other task models manually when the upstream list does not return them.
 2. Base URL and key. Use the address of the site your key belongs to; a key sent to the other site fails with an authentication error.
 
 | Site | Base URL | Key |
@@ -29,7 +29,7 @@ Requires new-api v1.0.0-rc.50 or later (provider plugins with usage profiles). T
 | Beijing (default) | `https://dashscope.aliyuncs.com` | Bailian API key, `sk-...` |
 | Singapore (international) | `https://dashscope-intl.aliyuncs.com` | Bailian API key of the international site |
 
-   Use `https://WORKSPACE_ID.REGION.maas.aliyuncs.com` with a key from the same workspace and region. On pay-as-you-go and workspace hosts, Fetch models preserves first-seen order across pages and appends missing image, video and audio models plus `qwen4-35b-a3b`. Only Virginia (`us-east-1`) adds `happywan-prime-us`. Only Beijing adds `fun-asr` and `paraformer-v2`. Check regional availability and access separately.
+   Use `https://WORKSPACE_ID.REGION.maas.aliyuncs.com` with a key from the same workspace and region. Fetch models preserves first-seen order across pages and returns only routable model IDs that the upstream actually returned. It does not append image, video, speech or other task models, including `qwen4-35b-a3b`. Add those model IDs manually when needed, then check regional availability and access separately.
 3. Models: see the tables below. For other text models (for example `qwen3-max` or `qwen-plus`), add the model name to the channel as it is, or publish your own name and map it in the channel model mapping (`{"my-model": "qwen-plus"}`). The text endpoints pass any model through. Image and video requests must use one of the image or video models below, or a name mapped to one.
 4. Default voice (channel setting): the Qwen-Audio voice used when a speech request names an OpenAI voice (`alloy`, `nova` and the others) or none. Default `longanhuan_v3.6`. See the Bailian voice list for the voices of each model.
 5. Upstream type (channel setting): `Bailian API` (default) for the DashScope hosts above, or `OpenAI-compatible relay` for a relay in front of Bailian (see OpenAI-compatible relay).

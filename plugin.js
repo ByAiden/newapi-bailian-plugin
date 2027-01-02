@@ -29,7 +29,7 @@ export const meta = {
   "apiVersion": 1,
   "key": "byaiden_bailian",
   "name": { "en": "Alibaba Cloud Bailian", "zh": "阿里云百炼" },
-  "version": "1.7.0",
+  "version": "1.8.0",
   "author": { "name": "ByAiden", "url": "https://github.com/ByAiden" },
   "description": { "en": "Alibaba Cloud Bailian text, image, video and speech models on one channel", "zh": "一个渠道接入阿里云百炼文本、图片、视频与语音模型" },
   "icon": "Bailian.Color",
@@ -565,33 +565,21 @@ function regionServes(id) {
   return !(own(VIDEO_MODELS, id) && VIDEO_MODELS[id].region);
 }
 
-// Bailian's pay-as-you-go model list leaves out video models and the Wan 2.6 / 2.5
-// image models, which the same key can call; a pay-as-you-go channel gets them added.
-export function modelListReply(response, state, baseUrl) {
+// Return only models that appeared in the upstream catalog. The host may expose
+// a model manually through channel configuration, but discovery never invents or
+// derives image, video, speech or task model ids.
+export function modelListReply(response, state) {
   const parsed = typeof response.body === "string" ? parseJSON(response.body) : null;
   if (!isObject(parsed) || !Array.isArray(parsed.data)) return convertError(502, "Bailian returned an unreadable model list");
   const ids = isObject(state) && Array.isArray(state.ids) ? state.ids.slice() : [];
   const pages = (isObject(state) && Number.isInteger(state.pages) ? state.pages : 0) + 1;
-  const payg = isObject(state) && typeof state.payg === "boolean" ? state.payg : payAsYouGoHost(baseUrl);
-  const workspace = /^https?:\/\/[a-z0-9-]+\.([a-z0-9-]+)\.maas\.aliyuncs\.com(?::\d+)?\/*$/i.exec(baseUrl || "");
-  const region = (state && state.region) || (workspace ? workspace[1].toLowerCase() : payg ? (/dashscope-intl/i.test(baseUrl) ? "ap-southeast-1" : "cn-beijing") : "");
   for (const item of parsed.data) {
     const id = isObject(item) && typeof item.id === "string" ? item.id.trim() : "";
     if (id && servedModel(id) && ids.indexOf(id) < 0) ids.push(id);
   }
   const last = typeof parsed.last_id === "string" ? parsed.last_id : "";
   if (parsed.has_more === true && last && pages < MODEL_LIST_MAX_PAGES) {
-    return { next: { method: "GET", path: MODEL_LIST_PATH + "?after=" + encodeURIComponent(last) }, state: { kind: "models", ids: ids, pages: pages, payg: payg, region: region } };
-  }
-  // Preserve the previous catalog prefix, including derived audio names.
-  if (!payg) for (const id of AUDIO_TASKS) {
-    if (id.endsWith("-native") && ids.includes(id.slice(0, -7)) && !ids.includes(id)) ids.push(id);
-  }
-  if (region) for (const id of DEFAULT_MODEL_IDS) {
-    if (ids.includes(id) || (TEXT_MODELS.includes(id) && id !== "qwen4-35b-a3b")) continue;
-    if (!regionServes(id) && VIDEO_MODELS[id].region !== region) continue;
-    if (region !== "cn-beijing" && ["fun-asr", "paraformer-v2"].includes(id)) continue;
-    ids.push(id);
+    return { next: { method: "GET", path: MODEL_LIST_PATH + "?after=" + encodeURIComponent(last) }, state: { kind: "models", ids: ids, pages: pages } };
   }
   return { body: { object: "list", data: ids.map(function (id) { return { id: id, object: "model", owned_by: "bailian" }; }) }, contentType: "application/json" };
 }

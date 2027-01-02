@@ -117,7 +117,7 @@ add("wan2.6-i2v-flash reservation prices audio", "extractUsage", [pdrv(flash)]);
 addError("wan2.5-i2v-preview duration", "buildSubmitRequest", [pdrv({ model: "wan2.5-i2v-preview", input: { img_url: "https://x/a.png" }, parameters: { duration: 3 } })]);
 add("wan2.6-i2v-flash settles audio", "extractUsageOnComplete", [{ model: "wan2.6-i2v-flash", upstreamModel: "wan2.6-i2v-flash" }, { status: "SUCCESS" }, { output: {}, usage: { duration: 2, SR: 720, audio: false } }]);
 add("wan2.5-t2v-preview settles video_duration", "extractUsageOnComplete", [{ model: "wan2.5-t2v-preview", upstreamModel: "wan2.5-t2v-preview" }, { status: "SUCCESS" }, { output: {}, usage: { video_duration: 5, video_ratio: "832*480" } }]);
-add("pay-as-you-go model list adds unlisted task models", "convertResponse", [{ baseUrl: PAYG, path: "/v1/models", config: {}, state: null }, { status: 200, headers: {}, body: JSON.stringify({ data: [{ id: "qwen3.8-max" }, { id: "z-image-turbo" }], has_more: false }) }]);
+add("model list keeps only upstream task models", "convertResponse", [{ baseUrl: PAYG, path: "/v1/models", config: {}, state: null }, { status: 200, headers: {}, body: JSON.stringify({ data: [{ id: "qwen3.8-max" }, { id: "z-image-turbo" }], has_more: false }) }]);
 // Through another New API gateway (type-60 channel): the middle gateway's native routes under the plugin key, Bearer token.
 const GW = "http://middle.example:3000";
 const gw = (requestBody) => drv(requestBody, { baseUrl: GW, apiKey: "sk-gateway", authHeader: "Bearer sk-gateway", upstream: { kind: "new_api" } });

@@ -19,7 +19,7 @@ locale: zh-CN
 
 ## 渠道设置
 
-1. 安装插件并绑定到任务插件渠道。选择插件会预填默认模型，向量模型仍可通过获取列表或手动添加。
+1. 安装插件并绑定到任务插件渠道。选择插件仍会用 `meta.models` 预填渠道默认模型。获取模型列表只展示上游模型目录实际返回且插件可路由的模型。图片、视频、语音及其他任务模型如果上游未返回，需要手动添加，手动添加的模型仍可正常路由。
 2. Base URL 与 Key。请填 Key 所属站点的地址，把 Key 发到另一个站点会鉴权失败。
 
 | 站点 | Base URL | Key |
@@ -27,7 +27,7 @@ locale: zh-CN
 | 北京（默认） | `https://dashscope.aliyuncs.com` | 百炼 API Key，`sk-...` |
 | 新加坡（国际站） | `https://dashscope-intl.aliyuncs.com` | 国际站的百炼 API Key |
 
-   业务空间使用 `https://WORKSPACE_ID.REGION.maas.aliyuncs.com` 和同地域、同空间的 Key。按量地址和业务空间均在分页结束后按原顺序去重，补齐缺少的图片、视频、语音模型和 `qwen4-35b-a3b`。仅弗吉尼亚 `us-east-1` 自动补 `happywan-prime-us`，仅北京补 `fun-asr` 和 `paraformer-v2`。列表仅表示插件可路由，权限及供应范围以百炼为准。
+   业务空间使用 `https://WORKSPACE_ID.REGION.maas.aliyuncs.com` 和同地域、同空间的 Key。获取模型列表会按分页顺序去重，只返回上游实际返回且插件可路由的模型，不会补齐图片、视频、语音或其他任务模型，也不会自动补入 `qwen4-35b-a3b`。需要使用时请手动添加模型名，再单独确认地域和权限。
 3. 模型：见下方表格。其他文本模型（如 `qwen3-max`、`qwen-plus`）直接把模型名加到渠道里即可，也可以对外发布自己的模型名，在渠道模型映射里映射过去（`{"my-model": "qwen-plus"}`）。文本接口会透传任意模型。图片和视频请求必须使用下表中的图片或视频模型，或映射到这些模型的名称。
 4. 默认音色（渠道设置）：语音请求使用 OpenAI 音色名（`alloy`、`nova` 等）或未指定音色时使用的 Qwen-Audio 音色，默认 `longanhuan_v3.6`。各模型可用音色见百炼音色列表。
 5. 上游类型（渠道设置）：`百炼官方 API`（默认）对应上面的 DashScope 地址；`OpenAI 兼容中转` 用于百炼前面的中转（见「OpenAI 兼容中转」）。
